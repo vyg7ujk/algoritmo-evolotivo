@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ecossistema Adaptativo v1.0 · Versão Final</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <div class="title-row">
+          <h1>Ecossistema Adaptativo · Laboratório Evolutivo</h1>
+          <span class="badge">v1.0 · Versão Final</span>
+        </div>
+        <p class="subtitle">Simulação completa de Vida Artificial, Síntese Evolutiva Moderna, Epigenética, Coevolução, Redes Tróficas e Dinâmica Climática.</p>
+      </div>
+      <div class="controls">
+        <button id="toggleBtn" class="btn primary">Iniciar</button>
+        <button id="stepBtn" class="btn">Passo</button>
+        <button id="resetBtn" class="btn">Reiniciar</button>
+        <label class="speed-control">
+          <span>Velocidade</span>
+          <input id="speedSlider" type="range" min="1" max="25" value="6" />
+          <strong id="speedVal">6x</strong>
+        </label>
+      </div>
+    </header>
+
+    <!-- Barra de Perturbações Ambientais & Exportação Científica -->
+    <section class="toolbar-card">
+      <div class="toolbar-group">
+        <span class="toolbar-label">Intervenções Ecológicas:</span>
+        <button id="eventDrought" class="btn-mini warn" title="Reduz umidade e plantas temporariamente">Seca Severa</button>
+        <button id="eventBloom" class="btn-mini ok" title="Dispersão intensa de sementes e nutrientes">Superfloração</button>
+        <button id="eventMutation" class="btn-mini purple" title="Aumenta taxa de mutação por 350 ciclos">Radiação Mutagênica</button>
+        <button id="eventApex" class="btn-mini danger" title="Introduz 3 predadores geneticamente adaptados">Introduzir Predadores</button>
+      </div>
+      <div class="toolbar-group">
+        <button id="exportCsvBtn" class="btn-mini info" title="Baixar série temporal da simulação em CSV">Exportar Dados (CSV)</button>
+      </div>
+    </section>
+
+    <section class="canvas-card">
+      <div class="canvas-header-bar">
+        <div class="status-pills">
+          <div class="season-pill" id="seasonBadge">Estação: Primavera · Clima ameno</div>
+          <div class="event-pill" id="eventBadge">Ambiente Estável</div>
+        </div>
+        <div class="legend">
+          <span><i class="dot org"></i> Herbívoros (cor = espécie, halo = ornamento)</span>
+          <span><i class="dot plant-mature"></i> Planta madura</span>
+          <span><i class="dot plant-sprout"></i> Broto</span>
+          <span><i class="dot pred"></i> Predadores coevolutivos</span>
+          <span><i class="dot carcass"></i> Nutrientes</span>
+        </div>
+      </div>
+      <div class="canvas-wrapper">
+        <canvas id="world" width="960" height="600"></canvas>
+        <!-- Inspetor de Organismo Selecionado -->
+        <aside id="inspectorCard" class="inspector hidden">
+          <div class="inspector-head">
+            <strong id="inspTitle">Organismo #---</strong>
+            <button id="closeInspector" class="close-btn">✕</button>
+          </div>
+          <div id="inspBody" class="inspector-body"></div>
+        </aside>
+      </div>
+      <p class="canvas-hint">Dica: clique em qualquer presa ou predador no mapa para inspecionar seu genoma, marca epigenética, memória espacial e rede neural.</p>
+    </section>
+
+    <section class="metrics-grid">
+      <div class="metric-card"><span>Geração</span><strong id="generation">1</strong></div>
+      <div class="metric-card"><span>Ciclo (1000)</span><strong id="tick">0</strong></div>
+      <div class="metric-card"><span>Presas vivas</span><strong id="alivePrey">0</strong></div>
+      <div class="metric-card"><span>Predadores</span><strong id="alivePreds">0</strong></div>
+      <div class="metric-card"><span>Total vivos</span><strong id="aliveTotal">0</strong></div>
+      <div class="metric-card"><span>Espécies ativas</span><strong id="speciesCount">0</strong></div>
+      <div class="metric-card"><span>Plantas</span><strong id="plantCount">0</strong></div>
+      <div class="metric-card"><span>Nascimentos</span><strong id="births">0</strong></div>
+      <div class="metric-card"><span>Caças</span><strong id="kills">0</strong></div>
+      <div class="metric-card"><span>Fitness médio / máx</span><strong id="fitness">0.0 / 0.0</strong></div>
+      <div class="metric-card energy-card"><span>Energia (Presas)</span><strong id="energyPrey">0.0 / 0.0</strong></div>
+      <div class="metric-card energy-card"><span>Energia (Pred.)</span><strong id="energyPred">0.0</strong></div>
+      <div class="metric-card energy-card"><span>Ganho / ciclo</span><strong id="energyGained">+0.00</strong></div>
+      <div class="metric-card energy-card"><span>Gasto / ciclo</span><strong id="energySpent">-0.00</strong></div>
+    </section>
+
+    <!-- Telemetria Completa da Teoria da Evolução -->
+    <section class="panel">
+      <h2>Telemetria da Teoria da Evolução (Síntese Moderna &amp; Estendida)</h2>
+      <p class="panel-sub">Medição contínua das forças evolutivas atuando sobre a população em tempo real.</p>
+      <div class="evo-metrics-grid">
+        <div class="evo-card">
+          <span>Seleção Natural (Pressão)</span>
+          <strong id="natSelStat">0.0%</strong>
+          <small id="natSelCause">Equilíbrio ambiental</small>
+        </div>
+        <div class="evo-card">
+          <span>Seleção Sexual (Escolha)</span>
+          <strong id="sexSelStat">0.0%</strong>
+          <small>Preferência por ornamento &amp; vigor</small>
+        </div>
+        <div class="evo-card">
+          <span>Deriva &amp; Gargalos</span>
+          <strong id="driftStat">0 eventos</strong>
+          <small>Flutuação aleatória &amp; efeito fundador</small>
+        </div>
+        <div class="evo-card">
+          <span>Corrida Armamentista</span>
+          <strong id="coevStat">Vel. 0 vs 0</strong>
+          <small>Coevolução Presas vs. Predadores</small>
+        </div>
+        <div class="evo-card">
+          <span>Efeito Baldwin (Aprendiz.)</span>
+          <strong id="baldwinStat">+0.0%</strong>
+          <small>Plasticidade sináptica em vida</small>
+        </div>
+        <div class="evo-card">
+          <span>Herança Epigenética</span>
+          <strong id="epiStat">0.0%</strong>
+          <small>Metilação induzida por estresse/fartura</small>
+        </div>
+        <div class="evo-card">
+          <span>Relógio Molecular (Kimura)</span>
+          <strong id="neutralStat">0.000</strong>
+          <small>Divergência em 4 loci neutros</small>
+        </div>
+        <div class="evo-card">
+          <span>Índice de Shannon (H')</span>
+          <strong id="shannonStat">0.00</strong>
+          <small>Equitabilidade ecológica das espécies</small>
+        </div>
+      </div>
+    </section>
+
+    <!-- Painel Comparativo de Características: Presas vs Predadores -->
+    <section class="split-grid">
+      <div class="panel">
+        <div class="panel-header-tag">
+          <div>
+            <h2>Características das Presas (Herbívoros)</h2>
+            <p class="panel-sub">Expressão fenotípica média das presas vivas (0 a 100).</p>
+          </div>
+          <span class="species-tag prey-tag">Presas</span>
+        </div>
+        <div id="genesPrey" class="genes-list"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header-tag">
+          <div>
+            <h2>Características dos Predadores (Carnívoros)</h2>
+            <p class="panel-sub">Expressão fenotípica média dos predadores coevolutivos (0 a 100).</p>
+          </div>
+          <span class="species-tag pred-tag">Predadores</span>
+        </div>
+        <div id="genesPred" class="genes-list"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Crônica Evolutiva &amp; Eventos Ecológicos</h2>
+      <p class="panel-sub">Registro em tempo real de especiação, seleção sexual, epigenética, deriva e clima.</p>
+      <div id="log" class="log-list horizontal-log"></div>
+    </section>
+
+    <section class="split-grid">
+      <div class="panel">
+        <div class="chart-header">
+          <div>
+            <h2>Dinâmica Populacional (Lotka-Volterra)</h2>
+            <p class="panel-sub">Presas (verde) e predadores coevolutivos (vermelho).</p>
+          </div>
+          <div class="chart-legend">
+            <span><i class="dot org"></i> Presas</span>
+            <span><i class="dot pred"></i> Predadores</span>
+          </div>
+        </div>
+        <canvas id="popChart" width="440" height="170"></canvas>
+      </div>
+
+      <div class="panel">
+        <div class="chart-header">
+          <div>
+            <h2>Diversidade Genética, Espécies &amp; Relógio Molecular</h2>
+            <p class="panel-sub">Diversidade adaptativa (ciano), espécies (âmbar) e deriva neutra (violeta).</p>
+          </div>
+          <div class="chart-legend">
+            <span><i class="dot div"></i> Diversidade</span>
+            <span><i class="dot sp"></i> Espécies</span>
+            <span><i class="dot neu"></i> Relógio</span>
+          </div>
+        </div>
+        <canvas id="sciChart" width="440" height="170"></canvas>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Economia Energética, Ciclagem de Nutrientes &amp; Trade-offs</h2>
+      <p class="panel-sub">Conservação de energia e custos adaptativos do ecossistema.</p>
+      <div class="energy-table-grid">
+        <div class="energy-item gain">
+          <span class="tag">GANHO</span>
+          <h4>Planta (Broto → Madura)</h4>
+          <strong>+22.0 a +48.0 E</strong>
+          <p>Fórmula: <code>22 + maturidade × 26</code> (comestível a partir de 20%). Teto da presa: <code>140 E</code>.</p>
+        </div>
+        <div class="energy-item gain">
+          <span class="tag">CICLAGEM</span>
+          <h4>Abate &amp; Decomposição de Nutrientes</h4>
+          <strong>+52.0 E + Fertilização</strong>
+          <p>Predador ganha <code>+52 E</code> no abate e restos orgânicos fertilizam o solo gerando novos brotos no local.</p>
+        </div>
+        <div class="energy-item reserve">
+          <span class="tag">EPIGENÉTICA</span>
+          <h4>Memória Transgeracional</h4>
+          <strong>±12% Expressão</strong>
+          <p>Estresse severo ou abundância materna ajustam a expressão metabólica dos descendentes por 2 gerações.</p>
+        </div>
+        <div class="energy-item cost">
+          <span class="tag">TRADE-OFF</span>
+          <h4>Princípio da Desvantagem (Zahavi)</h4>
+          <strong>-0.04 a -0.14 E/ciclo</strong>
+          <p>Ornamento sexual aumenta o sucesso de cortejo, mas eleva o gasto energético e a visibilidade para predadores.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Arquitetura Científica Completa — Ecossistema Adaptativo v1.0</h2>
+      <div class="rules-grid">
+        <div class="rule-card">
+          <h3>1. Síntese Evolutiva Moderna &amp; Estendida</h3>
+          <p>Genoma diploide (8 genes adaptativos + dominância + 4 loci neutros), mutação, recombinação, epigenética transgeracional e Efeito Baldwin por plasticidade hebbiana.</p>
+        </div>
+        <div class="rule-card">
+          <h3>2. Seleção Natural, Sexual &amp; Coevolução</h3>
+          <p>Pressão diferencial por predação e escassez, escolha não-aleatória de parceiros (ornamento + vigor) e corrida armamentista contínua (Rainha Vermelha).</p>
+        </div>
+        <div class="rule-card">
+          <h3>3. Especiação, Deriva &amp; Biogeografia</h3>
+          <p>Três biomas (Floresta, Campos e Deserto) com nichos distintos, isolamento reprodutivo por distância genética, efeito fundador e índice de biodiversidade de Shannon.</p>
+        </div>
+        <div class="rule-card">
+          <h3>4. Laboratório Interativo &amp; Exportação</h3>
+          <p>Inspeção individual em tempo real ao clicar nos agentes, simulação de catástrofes/perturbações ambientais e exportação completa das séries temporais em CSV.</p>
+        </div>
+      </div>
+      <p class="disclaimer">Laboratório de Vida Artificial &amp; Biologia Evolutiva · v1.0 Final · Execução 100% local.</p>
+    </section>
+  </div>
+  <script src="sim.js"></script>
+</body>
+</html>

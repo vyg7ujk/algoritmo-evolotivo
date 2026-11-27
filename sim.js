@@ -1,19 +1,7 @@
 (() => {
 "use strict";
 // ============================================================================
-// ECOSSISTEMA ADAPTATIVO v1.0 (VERSÃO FINAL)
-// Arquitetura Científica Integrada:
-// 1. Síntese Evolutiva Moderna: Genoma diploide, dominância parcial, pleiotropia,
-//    recombinação, mutação e seleção natural/sexual.
-// 2. Síntese Evolutiva Estendida: Epigenética transgeracional (metilação por
-//    estresse/fartura) + Efeito Baldwin (plasticidade sináptica hebbiana).
-// 3. Teoria Neutralista & Relógio Molecular (Motoo Kimura): 4 loci neutros
-//    divergindo estocasticamente sem seleção.
-// 4. Coevolução Antagonista (Hipótese da Rainha Vermelha): corrida armamentista
-//    contínua entre presas e predadores neurais.
-// 5. Ecologia & Ciclagem de Nutrientes: 3 biomas, 4 estações, nutrientes de
-//    decomposição fertilizando o solo, Índice de Shannon (H') e perturbações.
-// 6. Ferramentas de Pesquisa: Inspetor de organismo clicável e exportação CSV.
+// ECOSSISTEMA ADAPTATIVO v1.2 (HIDROLOGIA, CLIMA & EIXO TEMPORAL)
 // ============================================================================
 
 const canvas = document.getElementById("world"), ctx = canvas.getContext("2d");
@@ -66,7 +54,9 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const $ = id => document.getElementById(id);
 
-let population = [], plants = [], predators = [], nutrients = [];
+let population = [], plants = [], predators = [], nutrients = [], waterBodies = [];
+let waterReserve = 72;
+let netWaterFlux = 0;
 let generation = 1, tick = 0, totalTicks = 0;
 let births = 0, deaths = 0, kills = 0;
 let starvationDeaths = 0, predationDeaths = 0, ageDeaths = 0;
@@ -77,14 +67,13 @@ let running = false, raf = 0, speed = 6, logs = [];
 let nextSpeciesId = 1, knownSpecies = new Set();
 let selectedAgent = null;
 
-// Perturbação ambiental ativa
 let activeEvent = { type: null, label: "Ambiente Estável", remaining: 0 };
 
 const SEASONS = [
-  { name: "Primavera", desc: "Crescimento vegetal acelerado", growth: 1.4, cost: 0.92, tint: "rgba(52, 211, 153, 0.04)" },
-  { name: "Verão", desc: "Calor intenso e alta atividade", growth: 1.12, cost: 1.03, tint: "rgba(250, 204, 21, 0.04)" },
-  { name: "Outono", desc: "Dispersão de sementes", growth: 0.92, cost: 0.97, tint: "rgba(251, 146, 60, 0.04)" },
-  { name: "Inverno", desc: "Escassez e frio metabólico", growth: 0.62, cost: 1.14, tint: "rgba(56, 189, 248, 0.06)" }
+  { name: "Primavera", desc: "Chuvas moderadas & floração", growth: 1.4, cost: 0.92, rain: 0.045, evap: 0.028, tint: "rgba(52, 211, 153, 0.04)" },
+  { name: "Verão", desc: "Calor intenso & alta evaporação", growth: 1.12, cost: 1.03, rain: 0.022, evap: 0.052, tint: "rgba(250, 204, 21, 0.04)" },
+  { name: "Outono", desc: "Chuvas suaves & dispersão", growth: 0.92, cost: 0.97, rain: 0.038, evap: 0.030, tint: "rgba(251, 146, 60, 0.04)" },
+  { name: "Inverno", desc: "Frio seco & baixa evaporação", growth: 0.62, cost: 1.14, rain: 0.018, evap: 0.016, tint: "rgba(56, 189, 248, 0.06)" }
 ];
 
 const biomes = [
@@ -112,13 +101,11 @@ function currentMutationRate() {
   return activeEvent.type === "mutation" && activeEvent.remaining > 0 ? BASE_MUTATION * 2.8 : BASE_MUTATION;
 }
 
-// Genoma diploide + Loci Neutros (Kimura) + Marca Epigenética Transgeracional
 function randGenes() {
   const g = {};
   for (const k of KEYS) g[k] = [rand(12, 88), rand(12, 88)];
   g.dominance = rand(0.6, 1.0);
   g.neutralLoci = [rand(0, 1), rand(0, 1), rand(0, 1), rand(0, 1)];
-  // Epigenética: -1 (modo frugal/escassez) a +1 (modo expansão/fartura)
   g.epigeneticMark = 0;
   return g;
 }
@@ -127,7 +114,6 @@ function express(g, k) {
   const a = g[k][0], b = g[k][1];
   const hi = Math.max(a, b), lo = Math.min(a, b);
   let val = hi * g.dominance + lo * (1 - g.dominance);
-  // Modulação epigenética transgeracional
   const epi = g.epigeneticMark || 0;
   if (k === "metabolism") val = clamp(val - epi * 10, 0, 100);
   if (k === "perception" && epi < 0) val = clamp(val + Math.abs(epi) * 8, 0, 100);
@@ -214,7 +200,6 @@ function makePlant(
   };
 }
 
-// Ciclagem de nutrientes: organismos mortos fertilizam o solo e geram brotos
 function dropNutrient(x, y, richness = 1.0) {
   if (nutrients.length > 65) nutrients.shift();
   nutrients.push({
@@ -223,6 +208,36 @@ function dropNutrient(x, y, richness = 1.0) {
     timer: 140,
     richness
   });
+}
+
+function initWaterBodies() {
+  waterBodies = [
+    { x: W * 0.20, y: H * 0.34, baseR: 34, r: 34, label: "Lago da Floresta" },
+    { x: W * 0.50, y: H * 0.64, baseR: 29, r: 29, label: "Lagoa dos Campos" },
+    { x: W * 0.78, y: H * 0.38, baseR: 21, r: 21, label: "Oásis do Deserto" }
+  ];
+}
+
+function stepWater(season) {
+  let rain = season.rain;
+  let evap = season.evap;
+
+  if (activeEvent.type === "rain" && activeEvent.remaining > 0) {
+    rain += 0.14;
+    evap *= 0.4;
+  } else if (activeEvent.type === "drought" && activeEvent.remaining > 0) {
+    rain *= 0.1;
+    evap += 0.09;
+  }
+
+  const weatherNoise = Math.sin(totalTicks * 0.012) * 0.012;
+  netWaterFlux = (rain + weatherNoise) - evap;
+  waterReserve = clamp(waterReserve + netWaterFlux, 8, 100);
+
+  const scale = 0.45 + (waterReserve / 100) * 0.75;
+  for (const wb of waterBodies) {
+    wb.r = wb.baseR * scale;
+  }
 }
 
 function stepNutrients() {
@@ -239,9 +254,11 @@ function stepNutrients() {
 }
 
 function stepPlants(season) {
-  let growthMult = season.growth;
-  if (activeEvent.type === "drought" && activeEvent.remaining > 0) growthMult *= 0.25;
-  if (activeEvent.type === "bloom" && activeEvent.remaining > 0) growthMult *= 2.1;
+  const waterFactor = 0.45 + (waterReserve / 100) * 0.85;
+  let growthMult = season.growth * waterFactor;
+  if (activeEvent.type === "drought" && activeEvent.remaining > 0) growthMult *= 0.35;
+  if (activeEvent.type === "rain" && activeEvent.remaining > 0) growthMult *= 1.45;
+  if (activeEvent.type === "bloom" && activeEvent.remaining > 0) growthMult *= 2.0;
 
   const newSeeds = [];
   for (const pl of plants) {
@@ -300,6 +317,7 @@ function makeAgent(
     memDangerY: 0,
     memDangerStr: 0,
     energy: rand(75, 95),
+    hydration: rand(78, 98),
     age: 0,
     food: 0,
     children: 0,
@@ -337,6 +355,7 @@ function makePredator(
     lastAction: 0,
     age: 0,
     energy: initialEnergy,
+    hydration: 92,
     alive: true,
     kills: 0,
     cooldown: 40
@@ -375,7 +394,6 @@ function mixGenes(a, b) {
   }
   g.dominance = clamp((a.genome.dominance + b.genome.dominance) / 2 + rand(-0.06, 0.06), 0.55, 1.0);
 
-  // Relógio Molecular (Kimura)
   g.neutralLoci = [0, 1, 2, 3].map(idx => {
     const base = Math.random() < 0.5
       ? (a.genome.neutralLoci ? a.genome.neutralLoci[idx] : rand(0, 1))
@@ -383,7 +401,6 @@ function mixGenes(a, b) {
     return clamp(base + rand(-0.045, 0.045) * (mutRate / BASE_MUTATION), 0, 1);
   });
 
-  // Herança Epigenética Transgeracional (atenua 50% por geração)
   const parentEpi = ((a.genome.epigeneticMark || 0) + (b.genome.epigeneticMark || 0)) * 0.25;
   const envStress = ((a.stressAccum || 0) + (b.stressAccum || 0)) / 2;
   const inducedMark = envStress > 0.45 ? -0.65 : (a.energy > 95 ? 0.55 : 0);
@@ -731,10 +748,20 @@ function predatorStep(p, aliveCount) {
 
   const metEff = 0.65 + (100 - p.t.metabolism) / 145;
   p.energy -= 0.085 * metEff + (p.t.speed / 100) * 0.03;
+  p.hydration = clamp(p.hydration - 0.024, 0, 100);
+  for (const wb of waterBodies) {
+    if (dist(p, wb) <= wb.r + 14) {
+      p.hydration = Math.min(100, p.hydration + 1.5);
+    }
+  }
+  if (p.hydration < 20) {
+    p.energy -= 0.04;
+  }
 
   if (target && target.d < 14 && target.item.alive && aliveCount > 12) {
     kill(target.item, "predação");
     p.energy = Math.min(145, p.energy + 52);
+    p.hydration = Math.min(100, p.hydration + 22);
     p.kills++;
     applyLifetimeLearning(p, 0.85);
 
@@ -791,7 +818,6 @@ function computeNeutralClock(aliveList) {
   return pairs ? total / pairs : 0;
 }
 
-// Índice de Biodiversidade de Shannon (H' = -sum(pi * ln(pi)))
 function computeShannonIndex(aliveList) {
   if (aliveList.length === 0) return 0;
   const counts = {};
@@ -815,10 +841,25 @@ function recordChartSample() {
   const neutralClock = computeNeutralClock(alivePrey);
   const shannon = computeShannonIndex(alivePrey);
 
-  popHistory.push({ prey: alivePrey.length, preds: alivePreds.length });
+  const timeLabel = `G${generation}·${(totalTicks / 1000).toFixed(1)}k`;
+  popHistory.push({
+    prey: alivePrey.length,
+    preds: alivePreds.length,
+    water: Math.round(waterReserve),
+    totalTicks,
+    generation,
+    timeLabel
+  });
   if (popHistory.length > 85) popHistory.shift();
 
-  sciHistory.push({ diversity, species: activeSpecies, neutral: Math.round(neutralClock * 100) });
+  sciHistory.push({
+    diversity,
+    species: activeSpecies,
+    neutral: Math.round(neutralClock * 100),
+    totalTicks,
+    generation,
+    timeLabel
+  });
   if (sciHistory.length > 85) sciHistory.shift();
 
   fullTelemetry.push({
@@ -828,6 +869,7 @@ function recordChartSample() {
     preds: alivePreds.length,
     species: activeSpecies,
     plants: plants.length,
+    waterReserve: waterReserve.toFixed(1),
     diversity,
     neutralClock: neutralClock.toFixed(4),
     shannon: shannon.toFixed(4)
@@ -895,6 +937,7 @@ function step() {
   }
 
   const season = currentSeason();
+  stepWater(season);
   stepNutrients();
   stepPlants(season);
 
@@ -938,6 +981,21 @@ function step() {
     a.energy -= baseCost;
     cycleSpentTotal += baseCost;
 
+    const thirstLoss = (0.022 + (a.t.speed / 100) * 0.015) * b.cost * (season.name === "Verão" ? 1.3 : 1.0);
+    a.hydration = clamp(a.hydration - thirstLoss, 0, 100);
+    for (const wb of waterBodies) {
+      if (dist(a, wb) <= wb.r + 12) {
+        a.hydration = Math.min(100, a.hydration + 1.4);
+        applyLifetimeLearning(a, 0.15);
+      }
+    }
+    if (a.hydration < 25) {
+      const dehydCost = (25 - a.hydration) * 0.0025;
+      a.energy -= dehydCost;
+      cycleSpentTotal += dehydCost;
+      a.stressAccum = clamp(a.stressAccum + 0.008, 0, 1);
+    }
+
     const nearPlant = nearest(plants, a, pl => pl.maturity >= 0.2);
     cycleSpentTotal += updateDenseRewardAndCoop(a, nearPlant, aliveList);
 
@@ -952,6 +1010,7 @@ function step() {
         plants.splice(idx, 1);
         const prevEnergy = a.energy;
         a.energy = Math.min(140, a.energy + gain);
+        a.hydration = Math.min(100, a.hydration + 6 + nearPlant.item.moisture * 6);
         cycleGainTotal += (a.energy - prevEnergy);
         a.food++;
         a.prevFoodDist = null;
@@ -1051,7 +1110,36 @@ function drawWorld() {
   ctx.lineWidth = 1.5;
   ctx.strokeRect(EDGE_MARGIN, EDGE_MARGIN, W - 2 * EDGE_MARGIN, H - 2 * EDGE_MARGIN);
 
-  // Nutrientes em decomposição
+  for (const wb of waterBodies) {
+    const grad = ctx.createRadialGradient(wb.x, wb.y, wb.r * 0.15, wb.x, wb.y, wb.r);
+    grad.addColorStop(0, "rgba(56, 189, 248, 0.52)");
+    grad.addColorStop(0.75, "rgba(14, 165, 233, 0.28)");
+    grad.addColorStop(1, "rgba(14, 165, 233, 0.04)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.arc(wb.x, wb.y, wb.r, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "rgba(125, 211, 252, 0.35)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(wb.x, wb.y, wb.r * 0.88, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  if (activeEvent.type === "rain" && activeEvent.remaining > 0) {
+    ctx.strokeStyle = "rgba(125, 211, 252, 0.25)";
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 45; i++) {
+      const rx = ((totalTicks * 17 + i * 97) % W);
+      const ry = ((totalTicks * 29 + i * 53) % H);
+      ctx.beginPath();
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx - 4, ry + 10);
+      ctx.stroke();
+    }
+  }
+
   for (const n of nutrients) {
     ctx.fillStyle = "rgba(56, 189, 248, 0.55)";
     ctx.beginPath();
@@ -1129,45 +1217,103 @@ function drawWorld() {
   }
 }
 
-function drawLineSeries(c, canvasEl, data, getter, maxVal, color) {
+const CHART_PAD = { left: 32, right: 14, top: 14, bottom: 28 };
+
+function drawChartGridAndTimeAxis(c, canvasEl, data, maxYLeft) {
   const cw = canvasEl.width, ch = canvasEl.height;
+  const plotW = cw - CHART_PAD.left - CHART_PAD.right;
+  const plotH = ch - CHART_PAD.top - CHART_PAD.bottom;
+
+  c.clearRect(0, 0, cw, ch);
+  c.strokeStyle = "rgba(148, 163, 184, 0.18)";
+  c.lineWidth = 1;
+  c.strokeRect(CHART_PAD.left, CHART_PAD.top, plotW, plotH);
+
+  c.fillStyle = "#64748b";
+  c.font = "10px sans-serif";
+  c.textAlign = "right";
+  c.textBaseline = "middle";
+  for (let i = 0; i <= 4; i++) {
+    const frac = i / 4;
+    const py = CHART_PAD.top + plotH - frac * plotH;
+    c.strokeStyle = "rgba(148, 163, 184, 0.08)";
+    c.beginPath();
+    c.moveTo(CHART_PAD.left, py);
+    c.lineTo(CHART_PAD.left + plotW, py);
+    c.stroke();
+    c.fillText(Math.round(frac * maxYLeft), CHART_PAD.left - 5, py);
+  }
+
+  c.textAlign = "center";
+  c.textBaseline = "top";
+  if (data.length >= 2) {
+    const tickCount = Math.min(5, data.length);
+    for (let t = 0; t < tickCount; t++) {
+      const idx = Math.round((t / Math.max(1, tickCount - 1)) * (data.length - 1));
+      const px = CHART_PAD.left + (idx / Math.max(1, data.length - 1)) * plotW;
+
+      c.strokeStyle = "rgba(148, 163, 184, 0.12)";
+      c.beginPath();
+      c.moveTo(px, CHART_PAD.top);
+      c.lineTo(px, CHART_PAD.top + plotH);
+      c.stroke();
+
+      c.fillStyle = "#94a3b8";
+      c.fillText(data[idx].timeLabel, px, CHART_PAD.top + plotH + 5);
+    }
+  } else if (data.length === 1) {
+    c.fillStyle = "#94a3b8";
+    c.fillText(data[0].timeLabel, CHART_PAD.left + 12, CHART_PAD.top + plotH + 5);
+  }
+
+  c.fillStyle = "#475569";
+  c.font = "9px sans-serif";
+  c.textAlign = "right";
+  c.fillText("Tempo (Geração · Ciclos)", CHART_PAD.left + plotW, ch - 10);
+}
+
+function drawLineSeries(c, canvasEl, data, getter, maxVal, color, dashed = false) {
+  const cw = canvasEl.width, ch = canvasEl.height;
+  const plotW = cw - CHART_PAD.left - CHART_PAD.right;
+  const plotH = ch - CHART_PAD.top - CHART_PAD.bottom;
   if (data.length < 2) return;
-  const stepX = (cw - 28) / Math.max(1, data.length - 1);
+
+  const stepX = plotW / Math.max(1, data.length - 1);
+  c.save();
   c.strokeStyle = color;
-  c.lineWidth = 2.2;
+  c.lineWidth = 2.1;
+  if (dashed) c.setLineDash([4, 3]);
   c.beginPath();
   data.forEach((pt, idx) => {
-    const px = 14 + idx * stepX;
-    const py = ch - 14 - (clamp(getter(pt), 0, maxVal) / maxVal) * (ch - 28);
+    const px = CHART_PAD.left + idx * stepX;
+    const py = CHART_PAD.top + plotH - (clamp(getter(pt), 0, maxVal) / maxVal) * plotH;
     if (idx === 0) c.moveTo(px, py);
     else c.lineTo(px, py);
   });
   c.stroke();
+  c.restore();
 
   c.fillStyle = color;
   data.forEach((pt, idx) => {
-    const px = 14 + idx * stepX;
-    const py = ch - 14 - (clamp(getter(pt), 0, maxVal) / maxVal) * (ch - 28);
+    const px = CHART_PAD.left + idx * stepX;
+    const py = CHART_PAD.top + plotH - (clamp(getter(pt), 0, maxVal) / maxVal) * plotH;
     c.beginPath();
-    c.arc(px, py, 2.2, 0, Math.PI * 2);
+    c.arc(px, py, 2.0, 0, Math.PI * 2);
     c.fill();
   });
 }
 
 function drawCharts() {
-  pcx.clearRect(0, 0, popChart.width, popChart.height);
-  pcx.strokeStyle = "rgba(148, 163, 184, 0.14)";
-  pcx.strokeRect(14, 14, popChart.width - 28, popChart.height - 28);
-  const maxPreyScale = Math.max(60, ...popHistory.map(d => d.prey + 10));
-  const maxPredScale = Math.max(16, ...popHistory.map(d => d.preds + 3));
+  const maxPreyScale = Math.max(100, ...popHistory.map(d => d.prey + 10));
+  const maxPredScale = Math.max(18, ...popHistory.map(d => d.preds + 3));
+  drawChartGridAndTimeAxis(pcx, popChart, popHistory, maxPreyScale);
+  drawLineSeries(pcx, popChart, popHistory, d => d.water, 100, "#0ea5e9", true);
   drawLineSeries(pcx, popChart, popHistory, d => d.prey, maxPreyScale, "#4ade80");
   drawLineSeries(pcx, popChart, popHistory, d => d.preds, maxPredScale, "#f87171");
 
-  scx.clearRect(0, 0, sciChart.width, sciChart.height);
-  scx.strokeStyle = "rgba(148, 163, 184, 0.14)";
-  scx.strokeRect(14, 14, sciChart.width - 28, sciChart.height - 28);
-  const maxDivScale = Math.max(35, ...sciHistory.map(d => d.diversity + 5));
+  const maxDivScale = Math.max(50, ...sciHistory.map(d => d.diversity + 5));
   const maxSpScale = Math.max(8, ...sciHistory.map(d => d.species + 2));
+  drawChartGridAndTimeAxis(scx, sciChart, sciHistory, maxDivScale);
   drawLineSeries(scx, sciChart, sciHistory, d => d.diversity, maxDivScale, "#38bdf8");
   drawLineSeries(scx, sciChart, sciHistory, d => d.species, maxSpScale, "#fbbf24");
   drawLineSeries(scx, sciChart, sciHistory, d => d.neutral, 100, "#c084fc");
@@ -1190,7 +1336,8 @@ function updateInspector() {
   const epiVal = (a.genome.epigeneticMark || 0).toFixed(2);
   const rows = [
     `<div class="insp-row"><span>Bioma atual:</span><strong>${b.name}</strong></div>`,
-    `<div class="insp-row"><span>Energia / Idade:</span><strong>${a.energy.toFixed(1)} E · ${a.age} ciclos</strong></div>`,
+    `<div class="insp-row"><span>Energia / Hidratação:</span><strong>${a.energy.toFixed(1)} E · ${Math.round(a.hydration)}%</strong></div>`,
+    `<div class="insp-row"><span>Idade:</span><strong>${a.age} ciclos</strong></div>`,
     a.kind === "prey"
       ? `<div class="insp-row"><span>Alimentos / Filhos:</span><strong>${a.food} · ${a.children}</strong></div>`
       : `<div class="insp-row"><span>Abates realizados:</span><strong>${a.kills}</strong></div>`,
@@ -1250,12 +1397,20 @@ function updateUI() {
     ? alivePreds.reduce((s, p) => s + p.energy, 0) / predCount
     : 0;
 
+  const avgHyd = preyCount
+    ? Math.round(alivePrey.reduce((s, a) => s + a.hydration, 0) / preyCount)
+    : 0;
+
+  $("waterLevel").textContent = `${Math.round(waterReserve)}%`;
+  $("avgHydration").textContent = `${avgHyd}%`;
+  const fluxSign = netWaterFlux >= 0 ? "+" : "";
+  $("waterFlux").textContent = `${fluxSign}${(netWaterFlux * 100).toFixed(2)}`;
+
   $("energyPrey").textContent = `${avgPreyE.toFixed(1)} / ${maxPreyE.toFixed(1)}`;
   $("energyPred").textContent = avgPredE.toFixed(1);
   $("energyGained").textContent = `+${avgEnergyGain.toFixed(2)}`;
   $("energySpent").textContent = `-${avgEnergySpent.toFixed(2)}`;
 
-  // Telemetria Evolutiva
   const totalSelDeaths = starvationDeaths + predationDeaths;
   const selPressure = totalSelDeaths > 0
     ? Math.round((totalSelDeaths / Math.max(1, totalSelDeaths + ageDeaths)) * 100)
@@ -1338,6 +1493,9 @@ function reset() {
   bestArchive = [];
   logs = [];
   nutrients = [];
+  waterReserve = 72;
+  netWaterFlux = 0;
+  initWaterBodies();
   selectedAgent = null;
   activeEvent = { type: null, label: "Ambiente Estável", remaining: 0 };
   nextSpeciesId = 1;
@@ -1353,13 +1511,12 @@ function reset() {
 
   recordChartSample();
 
-  log("Ecossistema Adaptativo v1.0 iniciado: laboratório completo pronto para simulação.", "gen");
+  log("Ecossistema Adaptativo v1.2 iniciado: laboratório completo pronto para simulação.", "gen");
   drawWorld();
   drawCharts();
   updateUI();
 }
 
-// Clique no canvas para inspecionar organismo
 canvas.addEventListener("click", e => {
   const rect = canvas.getBoundingClientRect();
   const sx = (e.clientX - rect.left) * (W / rect.width);
@@ -1388,7 +1545,13 @@ $("closeInspector").addEventListener("click", () => {
   drawWorld();
 });
 
-// Intervenções Ecológicas Interativas
+$("eventRain").addEventListener("click", () => {
+  activeEvent = { type: "rain", label: "Chuva Torrencial (+Água)", remaining: 400 };
+  log("Ciclo hidrológico: Chuva Torrencial enchendo lagos e oásis por 400 ciclos!", "gen");
+  drawWorld();
+  updateUI();
+});
+
 $("eventDrought").addEventListener("click", () => {
   activeEvent = { type: "drought", label: "Seca Severa (-75% flora)", remaining: 400 };
   log("Perturbação climática: Seca Severa iniciada por 400 ciclos!", "death");
@@ -1420,13 +1583,12 @@ $("eventApex").addEventListener("click", () => {
   updateUI();
 });
 
-// Exportação de Dados Científicos em CSV
 $("exportCsvBtn").addEventListener("click", () => {
   if (fullTelemetry.length === 0) recordChartSample();
-  const headers = ["ciclo_total", "geracao", "presas", "predadores", "especies", "plantas", "diversidade_genetica", "relogio_molecular", "indice_shannon"];
+  const headers = ["ciclo_total", "geracao", "presas", "predadores", "especies", "plantas", "agua_percent", "diversidade_genetica", "relogio_molecular", "indice_shannon"];
   const lines = [headers.join(",")];
   for (const r of fullTelemetry) {
-    lines.push([r.totalTicks, r.generation, r.prey, r.preds, r.species, r.plants, r.diversity, r.neutralClock, r.shannon].join(","));
+    lines.push([r.totalTicks, r.generation, r.prey, r.preds, r.species, r.plants, r.waterReserve, r.diversity, r.neutralClock, r.shannon].join(","));
   }
   const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
@@ -1461,3 +1623,4 @@ $("speedSlider").addEventListener("input", e => {
 
 reset();
 })();
+```[cite: 15]

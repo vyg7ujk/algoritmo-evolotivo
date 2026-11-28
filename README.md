@@ -4,7 +4,7 @@
 
 Simulação interativa de **Vida Artificial**, **Neuroevolução** e **Biologia Evolutiva** executada 100% no navegador em JavaScript puro, sem dependências externas.
 
-🔗 **[Clique aqui para testar a simulação online](https://github.io)** *(atualize este link com o endereço gerado pelo seu GitHub Pages)*
+🔗 **[Clique aqui para testar a simulação online](https://vyg7ujk.github.io/algoritmo-evolotivo/)** *(atualize este link com o endereço gerado pelo seu GitHub Pages)*
 
 ---
 
@@ -33,4 +33,4 @@ Simulação interativa de **Vida Artificial**, **Neuroevolução** e **Biologia 
 ## 🚀 Como Executar Localmente
 
 1. Baixe ou clone este repositório.
-2. Abra o arquivo `index.html` (ou `ecossistema-autonomo.html`) diretamente em qualquer navegador moderno.
+2. Abra o arquivo `index.html` diretamente em qualquer navegador moderno.

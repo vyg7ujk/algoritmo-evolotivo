@@ -130,6 +130,7 @@ h1 { font-size: 1.25rem; font-weight: 700; color: #f8fafc; }
 .dot.sp { background: #fbbf24; }
 .dot.neu { background: #c084fc; }
 .dot.water { background: #0ea5e9; }
+.dot.fit { background: #a855f7; }
 
 .canvas-wrapper { position: relative; }
 canvas { width: 100%; height: auto; display: block; border-radius: 8px; background: #0f172a; }
@@ -459,6 +460,19 @@ canvas { width: 100%; height: auto; display: block; border-radius: 8px; backgrou
     </section>
 
     <section class="panel">
+      <div class="chart-header">
+        <div>
+          <h2>Média de Fitness ao Longo das Gerações</h2>
+          <p class="panel-sub">Evolução do fitness médio das presas vivas ao longo das gerações e ciclos.</p>
+        </div>
+        <div class="chart-legend">
+          <span><i class="dot fit"></i> Fitness Médio</span>
+        </div>
+      </div>
+      <canvas id="fitChart" width="960" height="205"></canvas>
+    </section>
+
+    <section class="panel">
       <h2>Economia Energética, Ciclagem de Nutrientes &amp; Trade-offs</h2>
       <p class="panel-sub">Conservação de energia e custos adaptativos do ecossistema.</p>
       <div class="energy-table-grid">
@@ -487,6 +501,7 @@ canvas { width: 100%; height: auto; display: block; border-radius: 8px; backgrou
 const canvas = document.getElementById("world"), ctx = canvas.getContext("2d");
 const popChart = document.getElementById("popChart"), pcx = popChart.getContext("2d");
 const sciChart = document.getElementById("sciChart"), scx = sciChart.getContext("2d");
+const fitChart = document.getElementById("fitChart"), fcx = fitChart.getContext("2d");
 
 const W = 960, H = 600, EDGE_MARGIN = 78;
 const INITIAL_PREY = 44, MAX_PREY = 92, MIN_SAFE_PREY = 14;
@@ -514,7 +529,7 @@ let births = 0, deaths = 0, kills = 0;
 let starvationDeaths = 0, predationDeaths = 0, ageDeaths = 0;
 let sexualSelections = 0, driftEvents = 0;
 let avgEnergyGain = 0, avgEnergySpent = 0;
-let popHistory = [], sciHistory = [], fullTelemetry = [], bestArchive = [];
+let popHistory = [], sciHistory = [], fitHistory = [], fullTelemetry = [], bestArchive = [];
 let running = false, raf = 0, speed = 6, logs = [];
 let nextSpeciesId = 1, knownSpecies = new Set(), selectedAgent = null;
 let activeEvent = { type: null, label: "Ambiente Estável", remaining: 0 };
@@ -885,12 +900,16 @@ function recordChartSample() {
   const alivePrey = population.filter(o => o.alive), alivePreds = predators.filter(p => p.alive);
   const activeSpecies = new Set(alivePrey.map(o => o.speciesId)).size;
   const diversity = computeGeneticDiversity(alivePrey), neutralClock = computeNeutralClock(alivePrey), shannon = computeShannonIndex(alivePrey);
+  const scores = alivePrey.map(a => computeScore(a));
+  const avgFitness = alivePrey.length ? +(scores.reduce((s, v) => s + v, 0) / alivePrey.length).toFixed(2) : 0;
   const timeLabel = `G${generation}·${(totalTicks / 1000).toFixed(1)}k`;
   popHistory.push({ prey: alivePrey.length, preds: alivePreds.length, water: Math.round(waterReserve), timeLabel });
   if (popHistory.length > 85) popHistory.shift();
   sciHistory.push({ diversity, species: activeSpecies, neutral: Math.round(neutralClock * 100), timeLabel });
   if (sciHistory.length > 85) sciHistory.shift();
-  fullTelemetry.push({ totalTicks, generation, prey: alivePrey.length, preds: alivePreds.length, species: activeSpecies, plants: plants.length, waterReserve: waterReserve.toFixed(1), diversity, neutralClock: neutralClock.toFixed(4), shannon: shannon.toFixed(4) });
+  fitHistory.push({ fitness: avgFitness, generation, timeLabel });
+  if (fitHistory.length > 85) fitHistory.shift();
+  fullTelemetry.push({ totalTicks, generation, prey: alivePrey.length, preds: alivePreds.length, species: activeSpecies, plants: plants.length, waterReserve: waterReserve.toFixed(1), diversity, neutralClock: neutralClock.toFixed(4), shannon: shannon.toFixed(4), avgFitness: avgFitness.toFixed(2) });
 }
 
 function advanceGeneration() {
@@ -991,7 +1010,7 @@ function drawWorld() {
   }
 }
 
-const CHART_PAD = { left: 32, right: 14, top: 14, bottom: 28 };
+const CHART_PAD = { left: 38, right: 14, top: 14, bottom: 28 };
 function drawChartGridAndTimeAxis(c, canvasEl, data, maxYLeft) {
   const cw = canvasEl.width, ch = canvasEl.height, plotW = cw - CHART_PAD.left - CHART_PAD.right, plotH = ch - CHART_PAD.top - CHART_PAD.bottom;
   c.clearRect(0, 0, cw, ch);
@@ -1000,11 +1019,12 @@ function drawChartGridAndTimeAxis(c, canvasEl, data, maxYLeft) {
   for (let i = 0; i <= 4; i++) {
     const frac = i / 4, py = CHART_PAD.top + plotH - frac * plotH;
     c.strokeStyle = "rgba(148, 163, 184, 0.08)"; c.beginPath(); c.moveTo(CHART_PAD.left, py); c.lineTo(CHART_PAD.left + plotW, py); c.stroke();
-    c.fillText(Math.round(frac * maxYLeft), CHART_PAD.left - 5, py);
+    const labelVal = maxYLeft <= 10 ? (frac * maxYLeft).toFixed(1) : Math.round(frac * maxYLeft);
+    c.fillText(labelVal, CHART_PAD.left - 5, py);
   }
   c.textAlign = "center"; c.textBaseline = "top";
   if (data.length >= 2) {
-    const tickCount = Math.min(5, data.length);
+    const tickCount = Math.min(6, data.length);
     for (let t = 0; t < tickCount; t++) {
       const idx = Math.round((t / Math.max(1, tickCount - 1)) * (data.length - 1));
       const px = CHART_PAD.left + (idx / Math.max(1, data.length - 1)) * plotW;
@@ -1037,6 +1057,10 @@ function drawCharts() {
   drawLineSeries(scx, sciChart, sciHistory, d => d.diversity, maxDiv, "#38bdf8");
   drawLineSeries(scx, sciChart, sciHistory, d => d.species, maxSp, "#fbbf24");
   drawLineSeries(scx, sciChart, sciHistory, d => d.neutral, 100, "#c084fc");
+
+  const maxFit = Math.max(10, ...fitHistory.map(d => d.fitness * 1.15));
+  drawChartGridAndTimeAxis(fcx, fitChart, fitHistory, maxFit);
+  drawLineSeries(fcx, fitChart, fitHistory, d => d.fitness, maxFit, "#a855f7");
 }
 
 function updateInspector() {
@@ -1107,7 +1131,7 @@ function reset() {
   running = false; cancelAnimationFrame(raf); $("toggleBtn").textContent = "Iniciar";
   generation = 1; tick = 0; totalTicks = 0; births = 0; deaths = 0; kills = 0;
   starvationDeaths = 0; predationDeaths = 0; ageDeaths = 0; sexualSelections = 0; driftEvents = 0;
-  avgEnergyGain = 0; avgEnergySpent = 0; popHistory = []; sciHistory = []; fullTelemetry = []; bestArchive = [];
+  avgEnergyGain = 0; avgEnergySpent = 0; popHistory = []; sciHistory = []; fitHistory = []; fullTelemetry = []; bestArchive = [];
   logs = []; nutrients = []; waterReserve = 72; netWaterFlux = 0; initWaterBodies(); selectedAgent = null;
   activeEvent = { type: null, label: "Ambiente Estável", remaining: 0 }; nextSpeciesId = 1; knownSpecies = new Set();
   population = Array.from({ length: INITIAL_PREY }, (_, i) => makeAgent(randGenes(), randBrain(false), undefined, undefined, (i % 4) + 1));
@@ -1133,8 +1157,8 @@ $("eventBloom").addEventListener("click", () => { activeEvent = { type: "bloom",
 $("eventMutation").addEventListener("click", () => { activeEvent = { type: "mutation", label: "Radiação Mutagênica", remaining: 350 }; log("Radiação Mutagênica iniciada.", "spec"); updateUI(); });
 $("eventApex").addEventListener("click", () => { for (let i = 0; i < 3; i++) predators.push(makePredator()); log("3 predadores introduzidos.", "death"); drawWorld(); updateUI(); });
 $("exportCsvBtn").addEventListener("click", () => {
-  const headers = ["ciclo_total", "geracao", "presas", "predadores", "especies", "plantas", "agua_percent", "diversidade_genetica", "relogio_molecular", "indice_shannon"];
-  const lines = [headers.join(","), ...fullTelemetry.map(r => [r.totalTicks, r.generation, r.prey, r.preds, r.species, r.plants, r.waterReserve, r.diversity, r.neutralClock, r.shannon].join(","))];
+  const headers = ["ciclo_total", "geracao", "presas", "predadores", "especies", "plantas", "agua_percent", "diversidade_genetica", "relogio_molecular", "indice_shannon", "fitness_medio"];
+  const lines = [headers.join(","), ...fullTelemetry.map(r => [r.totalTicks, r.generation, r.prey, r.preds, r.species, r.plants, r.waterReserve, r.diversity, r.neutralClock, r.shannon, r.avgFitness].join(","))];
   const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob), link = document.createElement("a");
   link.href = url; link.download = `ecossistema-gen${generation}.csv`; link.click(); URL.revokeObjectURL(url);

@@ -33,6 +33,12 @@ Simulação interativa de **Vida Artificial**, **Neuroevolução**, **Ciclo Hidr
 1. Baixe ou clone este repositório.
 2. Abra o arquivo `index.html` (ou o `ecossistema-autonomo.html` para execução em arquivo único) diretamente em qualquer navegador moderno.
    ---
+---
+
+## 🤝 Contribuições & Comunidade
+
+Este projeto é aberto para experimentação! Sinta-se à vontade para baixar, fazer um *fork*, testar novas regras evolutivas e abrir *Issues* ou *Pull Requests* com sugestões de melhorias.
+
 
 ## 💡 Nota de Desenvolvimento
 

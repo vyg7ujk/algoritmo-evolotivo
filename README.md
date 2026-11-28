@@ -1,10 +1,8 @@
-# algoritmo-evolotivo
-é um algoritmo evolutivo complexo
-# 🧬 Ecossistema Adaptativo · Laboratório Evolutivo (v1.0)
+# 🧬 Ecossistema Adaptativo · Laboratório Evolutivo (v1.2)
 
-Simulação interativa de **Vida Artificial**, **Neuroevolução** e **Biologia Evolutiva** executada 100% no navegador em JavaScript puro, sem dependências externas.
+Simulação interativa de **Vida Artificial**, **Neuroevolução**, **Ciclo Hidrológico** e **Biologia Evolutiva** executada 100% no navegador em JavaScript puro, sem dependências externas.
 
-🔗 **[Clique aqui para testar a simulação online](https://vyg7ujk.github.io/algoritmo-evolotivo/)** *(atualize este link com o endereço gerado pelo seu GitHub Pages)*
+🔗 **[Clique aqui para testar a simulação online](https://vyg7ujk.github.io/algoritmo-evolotivo/)**
 
 ---
 
@@ -17,15 +15,15 @@ Simulação interativa de **Vida Artificial**, **Neuroevolução** e **Biologia 
 * **Teoria Neutralista & Relógio Molecular (Motoo Kimura):** Monitoramento da divergência estocástica em 4 *loci* neutros livres de pressão seletiva.
 * **Coevolução Antagonista (Hipótese da Rainha Vermelha):** Corrida armamentista contínua entre presas e predadores controlados por redes neurais artificiais.
 * **Seleção Sexual & Princípio da Desvantagem (Zahavi):** Ornamentos aumentam a atratividade no cortejo, mas elevam o custo energético e a visibilidade para predadores.
-* **Ecologia & Ciclagem de Nutrientes:** Três biomas distintos (*Floresta, Campos e Deserto*), quatro estações do ano, decomposição orgânica fertilizando o solo e cálculo do **Índice de Biodiversidade de Shannon ($H'$)**.
+* **Hidrologia, Ecologia & Ciclagem de Nutrientes:** Três biomas distintos (*Floresta, Campos e Deserto*), ciclo hidrológico completo (chuva, evaporação, oásis dinâmicos e balanço hídrico), quatro estações do ano, decomposição orgânica fertilizando o solo e cálculo do **Índice de Biodiversidade de Shannon ($H'$)**.
 
 ---
 
 ## 🛠️ Funcionalidades do Laboratório
 
-* **Inspetor Individual em Tempo Real:** Clique em qualquer presa ou predador no mapa para visualizar seu bioma, energia, idade, marca epigenética e atributos fenotípicos.
-* **Intervenções Ecológicas:** Dispare eventos como *Seca Severa*, *Superfloração*, *Radiação Mutagênica* ou *Introdução de Predadores* para observar a resposta adaptativa da população.
-* **Telemetria & Gráficos Dinâmicos:** Acompanhe curvas populacionais (Lotka-Volterra), diversidade genética, especiação e balanço energético por ciclo.
+* **Inspetor Individual em Tempo Real:** Clique em qualquer presa ou predador no mapa para visualizar seu bioma, hidratação, energia, idade, marca epigenética e rede neural.
+* **Intervenções Ecológicas:** Dispare eventos como *Chuva Torrencial*, *Seca Severa*, *Superfloração*, *Radiação Mutagênica* ou *Introdução de Predadores* para observar a resposta adaptativa da população.
+* **Telemetria & Gráficos Dinâmicos:** Acompanhe curvas populacionais (Lotka-Volterra), reserva hídrica, diversidade genética, especiação e balanço energético por ciclo.
 * **Exportação Científica:** Baixe toda a série temporal da simulação em formato `.csv` para análise externa.
 
 ---
@@ -33,4 +31,4 @@ Simulação interativa de **Vida Artificial**, **Neuroevolução** e **Biologia 
 ## 🚀 Como Executar Localmente
 
 1. Baixe ou clone este repositório.
-2. Abra o arquivo `index.html` diretamente em qualquer navegador moderno.
+2. Abra o arquivo `index.html` (ou o `ecossistema-autonomo.html` para execução em arquivo único) diretamente em qualquer navegador moderno.

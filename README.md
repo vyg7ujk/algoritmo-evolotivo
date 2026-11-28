@@ -32,3 +32,9 @@ Simulação interativa de **Vida Artificial**, **Neuroevolução**, **Ciclo Hidr
 
 1. Baixe ou clone este repositório.
 2. Abra o arquivo `index.html` (ou o `ecossistema-autonomo.html` para execução em arquivo único) diretamente em qualquer navegador moderno.
+   ---
+
+## 💡 Nota de Desenvolvimento
+
+Todo o motor de simulação, redes neurais, modelagem genética, cálculo de métricas ecológicas e visualização em Canvas foi projetado e escrito **100% manualmente em JavaScript puro (Vanilla JS)** em cerca de 4 horas, sem o uso de frameworks, bibliotecas externas ou geração de código por IA.
+

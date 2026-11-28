@@ -1,3 +1,4 @@
+
 # 🧬 Ecossistema Adaptativo · Laboratório Evolutivo (v1.2)
 
 Simulação interativa de **Vida Artificial**, **Neuroevolução**, **Ciclo Hidrológico** e **Biologia Evolutiva** executada 100% no navegador em JavaScript puro, sem dependências externas.
@@ -31,16 +32,18 @@ Simulação interativa de **Vida Artificial**, **Neuroevolução**, **Ciclo Hidr
 ## 🚀 Como Executar Localmente
 
 1. Baixe ou clone este repositório.
-2. Abra o arquivo `index.html` (ou o `ecossistema-autonomo.html` para execução em arquivo único) diretamente em qualquer navegador moderno.
-   ---
+2. Escolha a opção que preferir:
+   * **Versão Modular:** Abra o arquivo `index.html` (mantendo `sim.js` e `style.css` na mesma pasta).
+   * **Versão Portátil (Arquivo Único):** Baixe e abra apenas o `ecossistema-autonomo.html` — ele reúne todo o HTML, CSS e JavaScript em um só arquivo, ideal para rodar offline ou compartilhar facilmente.
+
 ---
-
-## 🤝 Contribuições & Comunidade
-
-Este projeto é aberto para experimentação! Sinta-se à vontade para baixar, fazer um *fork*, testar novas regras evolutivas e abrir *Issues* ou *Pull Requests* com sugestões de melhorias.
-
 
 ## 💡 Nota de Desenvolvimento
 
 Todo o motor de simulação, redes neurais, modelagem genética, cálculo de métricas ecológicas e visualização em Canvas foi projetado e escrito **100% manualmente em JavaScript puro (Vanilla JS)** em cerca de 4 horas, sem o uso de frameworks, bibliotecas externas ou geração de código por IA.
 
+---
+
+## 🤝 Contribuições & Comunidade
+
+Este projeto é aberto para experimentação sob a **Licença MIT**! Sinta-se à vontade para baixar, fazer um *fork*, testar novas regras evolutivas e abrir *Issues* ou *Pull Requests* com sugestões de melhorias.

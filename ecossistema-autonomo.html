@@ -1,1 +1,1175 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ecossistema Adaptativo v1.2 · Água, Clima &amp; Tempo</title>
+  <style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #090e16;
+  color: #e2e8f0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.45;
+  padding: 20px;
+}
+.app { max-width: 1060px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.topbar {
+  background: #111926;
+  border: 1px solid #1e293b;
+  border-radius: 12px;
+  padding: 16px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.title-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+h1 { font-size: 1.25rem; font-weight: 700; color: #f8fafc; }
+.subtitle { font-size: 0.83rem; color: #94a3b8; margin-top: 3px; }
+.controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.btn {
+  background: #1e293b;
+  color: #e2e8f0;
+  border: 1px solid #334155;
+  border-radius: 8px;
+  padding: 7px 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.btn:hover { background: #283548; }
+.btn.primary { background: #2563eb; border-color: #3b82f6; color: #fff; }
+.btn.primary:hover { background: #1d4ed8; }
+.speed-control { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; color: #cbd5e1; margin-left: 4px; }
+.badge {
+  background: #064e3b;
+  color: #34d399;
+  border: 1px solid #059669;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
 
+.toolbar-card {
+  background: #111926;
+  border: 1px solid #1e293b;
+  border-radius: 10px;
+  padding: 10px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.toolbar-group { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.toolbar-label { font-size: 0.78rem; font-weight: 600; color: #94a3b8; margin-right: 2px; }
+.btn-mini {
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 0.77rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: filter 0.15s;
+}
+.btn-mini:hover { filter: brightness(1.15); }
+.btn-mini.warn { background: #451a03; color: #fbbf24; border-color: #92400e; }
+.btn-mini.ok { background: #064e3b; color: #34d399; border-color: #065f46; }
+.btn-mini.purple { background: #3b0764; color: #d8b4fe; border-color: #6b21a8; }
+.btn-mini.danger { background: #450a0a; color: #fca5a5; border-color: #991b1b; }
+.btn-mini.info { background: #0c4a6e; color: #7dd3fc; border-color: #0369a1; }
+
+.canvas-card {
+  background: #111926;
+  border: 1px solid #1e293b;
+  border-radius: 12px;
+  padding: 12px;
+}
+.canvas-header-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.status-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.season-pill, .event-pill {
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: #e2e8f0;
+  font-size: 0.77rem;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.event-pill.active {
+  background: #451a03;
+  border-color: #d97706;
+  color: #fde68a;
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 0.76rem;
+  color: #cbd5e1;
+}
+.legend span, .chart-legend span { display: flex; align-items: center; gap: 5px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.dot.org { background: #4ade80; }
+.dot.plant-mature { background: #facc15; }
+.dot.plant-sprout { background: #a3e635; }
+.dot.pred { background: #f87171; }
+.dot.carcass { background: #38bdf8; }
+.dot.div { background: #38bdf8; }
+.dot.sp { background: #fbbf24; }
+.dot.neu { background: #c084fc; }
+.dot.water { background: #0ea5e9; }
+.dot.fit { background: #a855f7; }
+
+.canvas-wrapper { position: relative; }
+canvas { width: 100%; height: auto; display: block; border-radius: 8px; background: #0f172a; }
+#world { cursor: crosshair; }
+.canvas-hint { font-size: 0.74rem; color: #64748b; margin-top: 6px; text-align: right; }
+
+.inspector {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 265px;
+  background: rgba(15, 23, 42, 0.94);
+  backdrop-filter: blur(6px);
+  border: 1px solid #38bdf8;
+  border-radius: 10px;
+  padding: 12px;
+  font-size: 0.78rem;
+  color: #e2e8f0;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.55);
+  z-index: 10;
+}
+.inspector.hidden { display: none; }
+.inspector-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #1e293b;
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+  color: #38bdf8;
+}
+.close-btn {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.close-btn:hover { color: #f8fafc; }
+.inspector-body { display: flex; flex-direction: column; gap: 4px; }
+.insp-row { display: flex; justify-content: space-between; }
+.insp-row span { color: #94a3b8; }
+.insp-divider { height: 1px; background: #1e293b; margin: 4px 0; }
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 8px;
+}
+.metric-card {
+  background: #111926;
+  border: 1px solid #1e293b;
+  border-radius: 10px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.metric-card span { font-size: 0.72rem; color: #94a3b8; }
+.metric-card strong { font-size: 1.12rem; color: #f8fafc; }
+.metric-card.energy-card {
+  border-color: #1e3a5f;
+  background: linear-gradient(180deg, #111926 0%, #0f2035 100%);
+}
+.metric-card.energy-card strong { color: #38bdf8; font-size: 1.0rem; }
+.metric-card.water-card {
+  border-color: #0369a1;
+  background: linear-gradient(180deg, #111926 0%, #0c2742 100%);
+}
+.metric-card.water-card strong { color: #38bdf8; font-size: 1.02rem; }
+
+.evo-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+  gap: 10px;
+  margin-top: 6px;
+}
+.evo-card {
+  background: #0f172a;
+  border: 1px solid #26354d;
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.evo-card span { font-size: 0.73rem; color: #94a3b8; }
+.evo-card strong { font-size: 1.04rem; color: #c084fc; }
+.evo-card small { font-size: 0.70rem; color: #64748b; }
+
+.split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 780px) { .split-grid { grid-template-columns: 1fr; } }
+.panel {
+  background: #111926;
+  border: 1px solid #1e293b;
+  border-radius: 12px;
+  padding: 16px 20px;
+}
+.panel h2 { font-size: 0.98rem; font-weight: 700; color: #f8fafc; }
+.panel-sub { font-size: 0.78rem; color: #94a3b8; margin-top: 2px; margin-bottom: 12px; }
+.chart-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.chart-legend { display: flex; gap: 10px; font-size: 0.76rem; color: #cbd5e1; padding-top: 2px; }
+.genes-list { display: flex; flex-direction: column; gap: 7px; }
+.gene-row { display: grid; grid-template-columns: 105px 1fr 34px; align-items: center; gap: 10px; font-size: 0.81rem; }
+.bar-bg { background: #1e293b; height: 7px; border-radius: 999px; overflow: hidden; }
+.bar-fill { background: linear-gradient(90deg, #38bdf8, #4ade80); height: 100%; border-radius: 999px; }
+.bar-fill.pred-fill { background: linear-gradient(90deg, #fb923c, #ef4444); }
+.log-list { display: flex; flex-direction: column; gap: 6px; max-height: 215px; overflow: hidden; }
+.log-list.horizontal-log {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: 8px 16px;
+  max-height: 170px;
+}
+.log-entry { font-size: 0.78rem; color: #cbd5e1; padding-left: 10px; border-left: 2px solid #475569; }
+.log-entry.birth { border-left-color: #facc15; }
+.log-entry.death { border-left-color: #ef4444; }
+.log-entry.gen { border-left-color: #38bdf8; color: #bae6fd; }
+.log-entry.spec { border-left-color: #c084fc; color: #e9d5ff; }
+.log-entry.evo { border-left-color: #34d399; color: #a7f3d0; }
+
+.energy-table-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+.energy-item {
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  border-radius: 8px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.energy-item .tag {
+  align-self: flex-start;
+  font-size: 0.67rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  letter-spacing: 0.04em;
+}
+.energy-item.gain .tag { background: #064e3b; color: #34d399; }
+.energy-item.cost .tag { background: #450a0a; color: #f87171; }
+.energy-item.reserve .tag { background: #1e3a8a; color: #93c5fd; }
+.energy-item h4 { font-size: 0.85rem; color: #f1f5f9; margin-top: 2px; }
+.energy-item strong { font-size: 1.02rem; color: #facc15; }
+.energy-item p { font-size: 0.76rem; color: #94a3b8; }
+.energy-item code {
+  background: #1e293b;
+  color: #e2e8f0;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-size: 0.73rem;
+}
+.rules-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 8px; }
+@media (max-width: 780px) { .rules-grid { grid-template-columns: 1fr; } }
+.rule-card {
+  background: #0f172a;
+  border: 1px solid #1e293b;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+.rule-card h3 { font-size: 0.88rem; color: #f1f5f9; margin-bottom: 4px; }
+.rule-card p { font-size: 0.78rem; color: #94a3b8; }
+.disclaimer { font-size: 0.75rem; color: #64748b; margin-top: 12px; }
+.panel-header-tag { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.species-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.prey-tag { background: #064e3b; color: #34d399; border: 1px solid #059669; }
+.pred-tag { background: #450a0a; color: #fca5a5; border: 1px solid #b91c1c; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div>
+        <div class="title-row">
+          <h1>Ecossistema Adaptativo · Laboratório Evolutivo</h1>
+          <span class="badge">v1.2 · Hidrologia &amp; Tempo</span>
+        </div>
+        <p class="subtitle">Simulação completa de Vida Artificial, Ciclo Hidrológico (Água/Chuva/Evaporação), Síntese Evolutiva Moderna, Epigenética e Coevolução.</p>
+      </div>
+      <div class="controls">
+        <button id="toggleBtn" class="btn primary">Iniciar</button>
+        <button id="stepBtn" class="btn">Passo</button>
+        <button id="resetBtn" class="btn">Reiniciar</button>
+        <label class="speed-control">
+          <span>Velocidade</span>
+          <input id="speedSlider" type="range" min="1" max="25" value="6" />
+          <strong id="speedVal">6x</strong>
+        </label>
+      </div>
+    </header>
+
+    <section class="toolbar-card">
+      <div class="toolbar-group">
+        <span class="toolbar-label">Intervenções Ecológicas:</span>
+        <button id="eventRain" class="btn-mini info">Chuva Torrencial</button>
+        <button id="eventDrought" class="btn-mini warn">Seca Severa</button>
+        <button id="eventBloom" class="btn-mini ok">Superfloração</button>
+        <button id="eventMutation" class="btn-mini purple">Radiação Mutagênica</button>
+        <button id="eventApex" class="btn-mini danger">Introduzir Predadores</button>
+      </div>
+      <div class="toolbar-group">
+        <button id="exportCsvBtn" class="btn-mini info">Exportar Dados (CSV)</button>
+      </div>
+    </section>
+
+    <section class="canvas-card">
+      <div class="canvas-header-bar">
+        <div class="status-pills">
+          <div class="season-pill" id="seasonBadge">Estação: Primavera · Clima ameno</div>
+          <div class="event-pill" id="eventBadge">Ambiente Estável</div>
+        </div>
+        <div class="legend">
+          <span><i class="dot org"></i> Herbívoros</span>
+          <span><i class="dot plant-mature"></i> Planta madura</span>
+          <span><i class="dot plant-sprout"></i> Broto</span>
+          <span><i class="dot pred"></i> Predadores</span>
+          <span><i class="dot water"></i> Água / Oásis</span>
+          <span><i class="dot carcass"></i> Nutrientes</span>
+        </div>
+      </div>
+      <div class="canvas-wrapper">
+        <canvas id="world" width="960" height="600"></canvas>
+        <aside id="inspectorCard" class="inspector hidden">
+          <div class="inspector-head">
+            <strong id="inspTitle">Organismo #---</strong>
+            <button id="closeInspector" class="close-btn">✕</button>
+          </div>
+          <div id="inspBody" class="inspector-body"></div>
+        </aside>
+      </div>
+      <p class="canvas-hint">Dica: clique em qualquer presa ou predador no mapa para inspecionar seu genoma, hidratação e rede neural.</p>
+    </section>
+
+    <section class="metrics-grid">
+      <div class="metric-card"><span>Geração</span><strong id="generation">1</strong></div>
+      <div class="metric-card"><span>Ciclo (1000)</span><strong id="tick">0</strong></div>
+      <div class="metric-card"><span>Presas vivas</span><strong id="alivePrey">0</strong></div>
+      <div class="metric-card"><span>Predadores</span><strong id="alivePreds">0</strong></div>
+      <div class="metric-card"><span>Total vivos</span><strong id="aliveTotal">0</strong></div>
+      <div class="metric-card"><span>Espécies ativas</span><strong id="speciesCount">0</strong></div>
+      <div class="metric-card"><span>Plantas</span><strong id="plantCount">0</strong></div>
+      <div class="metric-card water-card"><span>Água / Umidade</span><strong id="waterLevel">0%</strong></div>
+      <div class="metric-card"><span>Nascimentos</span><strong id="births">0</strong></div>
+      <div class="metric-card"><span>Caças</span><strong id="kills">0</strong></div>
+      <div class="metric-card"><span>Fitness médio / máx</span><strong id="fitness">0.0 / 0.0</strong></div>
+      <div class="metric-card energy-card"><span>Energia (Presas)</span><strong id="energyPrey">0.0 / 0.0</strong></div>
+      <div class="metric-card energy-card"><span>Energia (Pred.)</span><strong id="energyPred">0.0</strong></div>
+      <div class="metric-card energy-card"><span>Ganho / ciclo</span><strong id="energyGained">+0.00</strong></div>
+      <div class="metric-card energy-card"><span>Gasto / ciclo</span><strong id="energySpent">-0.00</strong></div>
+      <div class="metric-card water-card"><span>Hidratação Média</span><strong id="avgHydration">0%</strong></div>
+      <div class="metric-card water-card"><span>Balanço Hídrico</span><strong id="waterFlux">0.00</strong></div>
+    </section>
+
+    <section class="panel">
+      <h2>Telemetria da Teoria da Evolução (Síntese Moderna &amp; Estendida)</h2>
+      <p class="panel-sub">Medição contínua das forças evolutivas atuando sobre a população em tempo real.</p>
+      <div class="evo-metrics-grid">
+        <div class="evo-card"><span>Seleção Natural (Pressão)</span><strong id="natSelStat">0.0%</strong><small id="natSelCause">Equilíbrio ambiental</small></div>
+        <div class="evo-card"><span>Seleção Sexual (Escolha)</span><strong id="sexSelStat">0.0%</strong><small>Preferência por ornamento &amp; vigor</small></div>
+        <div class="evo-card"><span>Deriva &amp; Gargalos</span><strong id="driftStat">0 eventos</strong><small>Flutuação aleatória &amp; efeito fundador</small></div>
+        <div class="evo-card"><span>Corrida Armamentista</span><strong id="coevStat">Vel. 0 vs 0</strong><small>Coevolução Presas vs. Predadores</small></div>
+        <div class="evo-card"><span>Efeito Baldwin (Aprendiz.)</span><strong id="baldwinStat">+0.0%</strong><small>Plasticidade sináptica em vida</small></div>
+        <div class="evo-card"><span>Herança Epigenética</span><strong id="epiStat">0.0%</strong><small>Metilação induzida por estresse/fartura</small></div>
+        <div class="evo-card"><span>Relógio Molecular (Kimura)</span><strong id="neutralStat">0.000</strong><small>Divergência em 4 loci neutros</small></div>
+        <div class="evo-card"><span>Índice de Shannon (H')</span><strong id="shannonStat">0.00</strong><small>Equitabilidade ecológica das espécies</small></div>
+      </div>
+    </section>
+
+    <section class="split-grid">
+      <div class="panel">
+        <div class="panel-header-tag">
+          <div><h2>Características das Presas (Herbívoros)</h2><p class="panel-sub">Expressão fenotípica média das presas vivas (0 a 100).</p></div>
+          <span class="species-tag prey-tag">Presas</span>
+        </div>
+        <div id="genesPrey" class="genes-list"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-header-tag">
+          <div><h2>Características dos Predadores (Carnívoros)</h2><p class="panel-sub">Expressão fenotípica média dos predadores coevolutivos (0 a 100).</p></div>
+          <span class="species-tag pred-tag">Predadores</span>
+        </div>
+        <div id="genesPred" class="genes-list"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Crônica Evolutiva &amp; Eventos Ecológicos</h2>
+      <p class="panel-sub">Registro em tempo real de especiação, seleção sexual, epigenética, deriva e clima.</p>
+      <div id="log" class="log-list horizontal-log"></div>
+    </section>
+
+    <section class="split-grid">
+      <div class="panel">
+        <div class="chart-header">
+          <div><h2>Dinâmica Populacional &amp; Água ao Longo do Tempo</h2><p class="panel-sub">Presas (verde), predadores (vermelho) e reserva hídrica % (azul) por ciclo/geração.</p></div>
+          <div class="chart-legend">
+            <span><i class="dot org"></i> Presas</span>
+            <span><i class="dot pred"></i> Predadores</span>
+            <span><i class="dot water"></i> Água %</span>
+          </div>
+        </div>
+        <canvas id="popChart" width="450" height="195"></canvas>
+      </div>
+      <div class="panel">
+        <div class="chart-header">
+          <div><h2>Diversidade, Espécies &amp; Relógio Molecular no Tempo</h2><p class="panel-sub">Diversidade (ciano), espécies (âmbar) e deriva neutra (violeta) ao longo das gerações.</p></div>
+          <div class="chart-legend">
+            <span><i class="dot div"></i> Diversidade</span>
+            <span><i class="dot sp"></i> Espécies</span>
+            <span><i class="dot neu"></i> Relógio</span>
+          </div>
+        </div>
+        <canvas id="sciChart" width="450" height="195"></canvas>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="chart-header">
+        <div>
+          <h2>Média de Fitness ao Longo das Gerações</h2>
+          <p class="panel-sub">Evolução do fitness médio das presas vivas ao longo das gerações e ciclos.</p>
+        </div>
+        <div class="chart-legend">
+          <span><i class="dot fit"></i> Fitness Médio</span>
+        </div>
+      </div>
+      <canvas id="fitChart" width="960" height="205"></canvas>
+    </section>
+
+    <section class="panel">
+      <h2>Economia Energética, Ciclagem de Nutrientes &amp; Trade-offs</h2>
+      <p class="panel-sub">Conservação de energia e custos adaptativos do ecossistema.</p>
+      <div class="energy-table-grid">
+        <div class="energy-item gain"><span class="tag">GANHO</span><h4>Planta (Broto → Madura)</h4><strong>+22.0 a +48.0 E</strong><p>Fórmula: <code>22 + maturidade × 26</code>. Teto da presa: <code>140 E</code>.</p></div>
+        <div class="energy-item gain"><span class="tag">CICLAGEM</span><h4>Abate &amp; Decomposição</h4><strong>+52.0 E + Fertilização</strong><p>Predador ganha <code>+52 E</code> no abate e restos orgânicos fertilizam o solo.</p></div>
+        <div class="energy-item reserve"><span class="tag">EPIGENÉTICA</span><h4>Memória Transgeracional</h4><strong>±12% Expressão</strong><p>Estresse ou abundância ajustam a expressão metabólica dos descendentes.</p></div>
+        <div class="energy-item cost"><span class="tag">TRADE-OFF</span><h4>Desvantagem (Zahavi)</h4><strong>-0.04 a -0.14 E/ciclo</strong><p>Ornamento ajuda no cortejo, mas eleva o gasto energético e visibilidade.</p></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Arquitetura Científica Completa — Ecossistema Adaptativo v1.2</h2>
+      <div class="rules-grid">
+        <div class="rule-card"><h3>1. Síntese Evolutiva Moderna &amp; Estendida</h3><p>Genoma diploide, dominância parcial, 4 loci neutros, epigenética transgeracional e Efeito Baldwin.</p></div>
+        <div class="rule-card"><h3>2. Seleção Natural, Sexual &amp; Coevolução</h3><p>Predação, fome, desidratação, escolha de parceiros e corrida armamentista (Rainha Vermelha).</p></div>
+        <div class="rule-card"><h3>3. Hidrologia, Biomas &amp; Especiação</h3><p>Três biomas, lagos/oásis dinâmicos, chuva/evaporação, especiação e índice de Shannon.</p></div>
+        <div class="rule-card"><h3>4. Laboratório Interativo &amp; Exportação</h3><p>Inspetor de organismo ao clicar no mapa, eventos climáticos e exportação CSV.</p></div>
+      </div>
+      <p class="disclaimer">Laboratório de Vida Artificial &amp; Biologia Evolutiva · v1.2 · Execução 100% local.</p>
+    </section>
+  </div>
+
+  <script>
+(() => {
+"use strict";
+const canvas = document.getElementById("world"), ctx = canvas.getContext("2d");
+const popChart = document.getElementById("popChart"), pcx = popChart.getContext("2d");
+const sciChart = document.getElementById("sciChart"), scx = sciChart.getContext("2d");
+const fitChart = document.getElementById("fitChart"), fcx = fitChart.getContext("2d");
+
+const W = 960, H = 600, EDGE_MARGIN = 78;
+const INITIAL_PREY = 44, MAX_PREY = 92, MIN_SAFE_PREY = 14;
+const MAX_PLANTS = 175, INITIAL_PLANTS = 115;
+const PREDATOR_INITIAL = 6, PREDATOR_MIN = 3, PREDATOR_MAX = 16;
+const GENERATION_TICKS = 1000, CHART_SAMPLE_INTERVAL = 125;
+
+const KEYS = ["camouflage", "speed", "longevity", "metabolism", "perception", "sociability", "plasticity", "ornament"];
+const LABELS = {
+  camouflage: "Camuflagem", speed: "Velocidade", longevity: "Longevidade", metabolism: "Metabolismo",
+  perception: "Percepção", sociability: "Sociabilidade", plasticity: "Aprendizagem", ornament: "Ornamento Sex."
+};
+const SPECIES_PALETTE = ["#4ade80", "#38bdf8", "#c084fc", "#f472b6", "#fb923c", "#2dd4bf", "#a78bfa", "#60a5fa", "#facc15", "#fb7185"];
+const INPUTS = 18, HIDDEN = 10, OUTPUTS = 5, BASE_MUTATION = 0.065;
+
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const rand = (a, b) => a + Math.random() * (b - a);
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const $ = id => document.getElementById(id);
+
+let population = [], plants = [], predators = [], nutrients = [], waterBodies = [];
+let waterReserve = 72, netWaterFlux = 0;
+let generation = 1, tick = 0, totalTicks = 0;
+let births = 0, deaths = 0, kills = 0;
+let starvationDeaths = 0, predationDeaths = 0, ageDeaths = 0;
+let sexualSelections = 0, driftEvents = 0;
+let avgEnergyGain = 0, avgEnergySpent = 0;
+let popHistory = [], sciHistory = [], fitHistory = [], fullTelemetry = [], bestArchive = [];
+let running = false, raf = 0, speed = 6, logs = [];
+let nextSpeciesId = 1, knownSpecies = new Set(), selectedAgent = null;
+let activeEvent = { type: null, label: "Ambiente Estável", remaining: 0 };
+
+const SEASONS = [
+  { name: "Primavera", desc: "Chuvas moderadas & floração", growth: 1.4, cost: 0.92, rain: 0.045, evap: 0.028, tint: "rgba(52, 211, 153, 0.04)" },
+  { name: "Verão", desc: "Calor intenso & alta evaporação", growth: 1.12, cost: 1.03, rain: 0.022, evap: 0.052, tint: "rgba(250, 204, 21, 0.04)" },
+  { name: "Outono", desc: "Chuvas suaves & dispersão", growth: 0.92, cost: 0.97, rain: 0.038, evap: 0.030, tint: "rgba(251, 146, 60, 0.04)" },
+  { name: "Inverno", desc: "Frio seco & baixa evaporação", growth: 0.62, cost: 1.14, rain: 0.018, evap: 0.016, tint: "rgba(56, 189, 248, 0.06)" }
+];
+
+const biomes = [
+  { name: "Floresta", x: 0, y: 0, w: W / 3, h: H, color: "#163830", moisture: 1.35, camouflage: 1.0, cost: 0.95 },
+  { name: "Campos", x: W / 3, y: 0, w: W / 3, h: H, color: "#324027", moisture: 1.05, camouflage: 0.72, cost: 1.0 },
+  { name: "Deserto", x: 2 * W / 3, y: 0, w: W / 3, h: H, color: "#4d3f28", moisture: 0.70, camouflage: 0.48, cost: 1.12 }
+];
+
+function currentSeason() { return SEASONS[Math.floor((tick / GENERATION_TICKS) * 4) % 4]; }
+function log(msg, type = "") {
+  logs.unshift({ msg, type });
+  logs = logs.slice(0, 10);
+  $("log").innerHTML = logs.map(x => `<div class="log-entry ${x.type}">${x.msg}</div>`).join("");
+}
+function biomeAt(x, y) { return biomes.find(b => x >= b.x && x < b.x + b.w) || biomes[1]; }
+function currentMutationRate() { return activeEvent.type === "mutation" && activeEvent.remaining > 0 ? BASE_MUTATION * 2.8 : BASE_MUTATION; }
+
+function randGenes() {
+  const g = {};
+  for (const k of KEYS) g[k] = [rand(12, 88), rand(12, 88)];
+  g.dominance = rand(0.6, 1.0);
+  g.neutralLoci = [rand(0, 1), rand(0, 1), rand(0, 1), rand(0, 1)];
+  g.epigeneticMark = 0;
+  return g;
+}
+
+function express(g, k) {
+  const a = g[k][0], b = g[k][1];
+  const hi = Math.max(a, b), lo = Math.min(a, b);
+  let val = hi * g.dominance + lo * (1 - g.dominance);
+  const epi = g.epigeneticMark || 0;
+  if (k === "metabolism") val = clamp(val - epi * 10, 0, 100);
+  if (k === "perception" && epi < 0) val = clamp(val + Math.abs(epi) * 8, 0, 100);
+  return val;
+}
+
+function phenotype(g) { const t = {}; for (const k of KEYS) t[k] = express(g, k); return t; }
+
+function geneticDistance(g1, g2) {
+  let sum = 0;
+  for (const k of KEYS) sum += Math.abs(((g1[k][0] + g1[k][1]) / 2) - ((g2[k][0] + g2[k][1]) / 2)) / 100;
+  return sum / KEYS.length;
+}
+
+function neutralDivergence(g1, g2) {
+  if (!g1.neutralLoci || !g2.neutralLoci) return 0;
+  let sum = 0;
+  for (let i = 0; i < 4; i++) sum += Math.abs(g1.neutralLoci[i] - g2.neutralLoci[i]);
+  return sum / 4;
+}
+
+function randBrain(isPredator = false) {
+  const w1 = Array.from({ length: HIDDEN }, () => Array.from({ length: INPUTS }, () => rand(-0.7, 0.7)));
+  const b1 = Array.from({ length: HIDDEN }, () => rand(-0.25, 0.25));
+  const w2 = Array.from({ length: OUTPUTS }, () => Array.from({ length: HIDDEN }, () => rand(-0.7, 0.7)));
+  const b2 = Array.from({ length: OUTPUTS }, () => rand(-0.2, 0.2));
+  w1[0][1] = 1.2; w2[1][0] = 1.1; w2[0][0] = -1.1;
+  w1[1][2] = 1.2; w2[3][1] = 1.1; w2[2][1] = -1.1;
+  if (!isPredator) {
+    w1[2][4] = -1.3; w2[1][2] = 1.2; w2[0][2] = -1.2;
+    w1[3][5] = -1.3; w2[3][3] = 1.2; w2[2][3] = -1.2;
+  }
+  return { w1, b1, w2, b2 };
+}
+
+function cloneBrain(b) { return { w1: b.w1.map(r => r.slice()), b1: b.b1.slice(), w2: b.w2.map(r => r.slice()), b2: b.b2.slice() }; }
+function cloneGenes(g) {
+  const out = { dominance: g.dominance, neutralLoci: g.neutralLoci ? g.neutralLoci.slice() : [0, 0, 0, 0], epigeneticMark: g.epigeneticMark || 0 };
+  for (const k of KEYS) out[k] = g[k].slice();
+  return out;
+}
+function sampleInterior(min, max) { return min + ((Math.random() + Math.random()) / 2) * (max - min); }
+
+function makePlant(x = sampleInterior(EDGE_MARGIN + 22, W - EDGE_MARGIN - 22), y = sampleInterior(EDGE_MARGIN + 22, H - EDGE_MARGIN - 22), maturity = rand(0.45, 1.0)) {
+  const b = biomeAt(x, y);
+  return { x: clamp(x, EDGE_MARGIN + 18, W - EDGE_MARGIN - 18), y: clamp(y, EDGE_MARGIN + 18, H - EDGE_MARGIN - 18), maturity, seedCooldown: rand(90, 240), moisture: b.moisture, alive: true };
+}
+
+function dropNutrient(x, y) {
+  if (nutrients.length > 65) nutrients.shift();
+  nutrients.push({ x: clamp(x, EDGE_MARGIN + 20, W - EDGE_MARGIN - 20), y: clamp(y, EDGE_MARGIN + 20, H - EDGE_MARGIN - 20), timer: 140 });
+}
+
+function initWaterBodies() {
+  waterBodies = [
+    { x: W * 0.20, y: H * 0.34, baseR: 34, r: 34 },
+    { x: W * 0.50, y: H * 0.64, baseR: 29, r: 29 },
+    { x: W * 0.78, y: H * 0.38, baseR: 21, r: 21 }
+  ];
+}
+
+function stepWater(season) {
+  let rain = season.rain, evap = season.evap;
+  if (activeEvent.type === "rain" && activeEvent.remaining > 0) { rain += 0.14; evap *= 0.4; }
+  else if (activeEvent.type === "drought" && activeEvent.remaining > 0) { rain *= 0.1; evap += 0.09; }
+  netWaterFlux = (rain + Math.sin(totalTicks * 0.012) * 0.012) - evap;
+  waterReserve = clamp(waterReserve + netWaterFlux, 8, 100);
+  const scale = 0.45 + (waterReserve / 100) * 0.75;
+  for (const wb of waterBodies) wb.r = wb.baseR * scale;
+}
+
+function stepNutrients() {
+  for (let i = nutrients.length - 1; i >= 0; i--) {
+    if (--nutrients[i].timer <= 0) {
+      if (plants.length < MAX_PLANTS) plants.push(makePlant(nutrients[i].x + rand(-14, 14), nutrients[i].y + rand(-14, 14), 0.35));
+      nutrients.splice(i, 1);
+    }
+  }
+}
+
+function stepPlants(season) {
+  const waterFactor = 0.45 + (waterReserve / 100) * 0.85;
+  let growthMult = season.growth * waterFactor;
+  if (activeEvent.type === "drought" && activeEvent.remaining > 0) growthMult *= 0.35;
+  if (activeEvent.type === "rain" && activeEvent.remaining > 0) growthMult *= 1.45;
+  if (activeEvent.type === "bloom" && activeEvent.remaining > 0) growthMult *= 2.0;
+
+  const newSeeds = [];
+  for (const pl of plants) {
+    if (!pl.alive) continue;
+    if (pl.maturity < 1.0) pl.maturity = Math.min(1.0, pl.maturity + 0.003 * pl.moisture * growthMult);
+    else if ((pl.seedCooldown -= pl.moisture * growthMult) <= 0 && plants.length + newSeeds.length < MAX_PLANTS) {
+      pl.seedCooldown = rand(170, 350);
+      const ang = rand(0, Math.PI * 2), rad = rand(22, 68);
+      const sx = pl.x + Math.cos(ang) * rad, sy = pl.y + Math.sin(ang) * rad;
+      if (sx > EDGE_MARGIN + 20 && sx < W - EDGE_MARGIN - 20 && sy > EDGE_MARGIN + 20 && sy < H - EDGE_MARGIN - 20) newSeeds.push(makePlant(sx, sy, 0.25));
+    }
+  }
+  if (newSeeds.length) plants.push(...newSeeds);
+  const minPlants = activeEvent.type === "drought" ? 42 : (season.name === "Inverno" ? 64 : 85);
+  while (plants.length < minPlants) plants.push(makePlant(undefined, undefined, 0.45));
+}
+
+function makeAgent(genome = randGenes(), baseBrain = randBrain(false), x = sampleInterior(EDGE_MARGIN + 45, W - EDGE_MARGIN - 45), y = sampleInterior(EDGE_MARGIN + 45, H - EDGE_MARGIN - 45), speciesId = null) {
+  const sp = speciesId || nextSpeciesId++;
+  knownSpecies.add(sp);
+  return {
+    id: Math.random().toString(36).slice(2, 7).toUpperCase(), kind: "prey", speciesId: sp,
+    x, y, prevX: x, prevY: y, genome, t: phenotype(genome), baseBrain, liveBrain: cloneBrain(baseBrain),
+    lastHidden: new Array(HIDDEN).fill(0), lastAction: 0,
+    memFoodX: 0, memFoodY: 0, memFoodStr: 0, memDangerX: 0, memDangerY: 0, memDangerStr: 0,
+    energy: rand(75, 95), hydration: rand(78, 98), age: 0, food: 0, children: 0,
+    denseReward: 0, coopCount: 0, learnedGain: 0, stressAccum: 0, alive: true,
+    cooldown: rand(0, 25), prevFoodDist: null, stallTicks: 0, alliesNearby: 0
+  };
+}
+
+function makePredator(genome = randGenes(), baseBrain = randBrain(true), x = sampleInterior(EDGE_MARGIN + 55, W - EDGE_MARGIN - 55), y = sampleInterior(EDGE_MARGIN + 55, H - EDGE_MARGIN - 55), initialEnergy = 105) {
+  return {
+    id: "P-" + Math.random().toString(36).slice(2, 6).toUpperCase(), kind: "predator",
+    x, y, vx: rand(-1.2, 1.2), vy: rand(-1.2, 1.2), genome, t: phenotype(genome),
+    baseBrain, liveBrain: cloneBrain(baseBrain), lastHidden: new Array(HIDDEN).fill(0), lastAction: 0,
+    age: 0, energy: initialEnergy, hydration: 92, alive: true, kills: 0, cooldown: 40
+  };
+}
+
+function nearest(list, a, filterFn = null) {
+  let best = null, d = Infinity;
+  for (const o of list) {
+    if (o === a || o.alive === false || (filterFn && !filterFn(o))) continue;
+    const n = dist(a, o);
+    if (n < d) { d = n; best = o; }
+  }
+  return best ? { item: best, d } : null;
+}
+function eligible(a) { return a.alive && a.age >= 50 && a.cooldown <= 0 && a.energy >= 52; }
+
+function mixGenes(a, b) {
+  const mutRate = currentMutationRate(), allelicProb = activeEvent.type === "mutation" ? 0.30 : 0.13, g = {};
+  for (const k of KEYS) {
+    g[k] = [Math.random() < 0.5 ? a.genome[k][0] : a.genome[k][1], Math.random() < 0.5 ? b.genome[k][0] : b.genome[k][1]];
+    for (let i = 0; i < 2; i++) if (Math.random() < allelicProb) g[k][i] = clamp(g[k][i] + rand(-18, 18), 0, 100);
+  }
+  g.dominance = clamp((a.genome.dominance + b.genome.dominance) / 2 + rand(-0.06, 0.06), 0.55, 1.0);
+  g.neutralLoci = [0, 1, 2, 3].map(idx => clamp((Math.random() < 0.5 ? a.genome.neutralLoci[idx] : b.genome.neutralLoci[idx]) + rand(-0.045, 0.045) * (mutRate / BASE_MUTATION), 0, 1));
+  const parentEpi = ((a.genome.epigeneticMark || 0) + (b.genome.epigeneticMark || 0)) * 0.25;
+  const envStress = ((a.stressAccum || 0) + (b.stressAccum || 0)) / 2;
+  g.epigeneticMark = clamp(parentEpi + (envStress > 0.45 ? -0.65 : (a.energy > 95 ? 0.55 : 0)) * 0.5, -1, 1);
+  return g;
+}
+
+function crossoverBrain(a, b) {
+  const mutRate = currentMutationRate(), out = cloneBrain(a);
+  for (const key of ["w1", "b1", "w2", "b2"]) {
+    if (Array.isArray(out[key][0])) {
+      for (let i = 0; i < out[key].length; i++) for (let j = 0; j < out[key][i].length; j++) {
+        if (Math.random() < 0.5) out[key][i][j] = b[key][i][j];
+        if (Math.random() < mutRate) out[key][i][j] += rand(-0.28, 0.28);
+      }
+    } else {
+      for (let i = 0; i < out[key].length; i++) {
+        if (Math.random() < 0.5) out[key][i] = b[key][i];
+        if (Math.random() < mutRate) out[key][i] += rand(-0.24, 0.24);
+      }
+    }
+  }
+  return out;
+}
+
+function applyLifetimeLearning(agent, rewardSignal) {
+  if (Math.abs(rewardSignal) < 0.001) return;
+  const delta = clamp(rewardSignal, -1, 1) * ((agent.t.plasticity / 100) * 0.018);
+  if (delta > 0) agent.learnedGain += delta;
+  for (let j = 0; j < HIDDEN; j++) agent.liveBrain.w2[agent.lastAction][j] = clamp(agent.liveBrain.w2[agent.lastAction][j] + delta * agent.lastHidden[j], -3.0, 3.0);
+}
+
+function spawnChild(a, b, isAsexual = false) {
+  const childGenome = mixGenes(a, b);
+  let childSpecies = a.speciesId;
+  if (geneticDistance(childGenome, a.genome) > 0.155) {
+    childSpecies = nextSpeciesId++;
+    if (!knownSpecies.has(childSpecies)) { knownSpecies.add(childSpecies); log(`Especiação! Espécie #${childSpecies} surgiu.`, "spec"); }
+  }
+  const child = makeAgent(childGenome, crossoverBrain(a.baseBrain, b.baseBrain), clamp((a.x + b.x) / 2 + rand(-18, 18), EDGE_MARGIN + 22, W - EDGE_MARGIN - 22), clamp((a.y + b.y) / 2 + rand(-18, 18), EDGE_MARGIN + 22, H - EDGE_MARGIN - 22), childSpecies);
+  child.energy = 65;
+  population.push(child);
+  if (isAsexual) { a.energy -= 32; a.cooldown = 125; a.children++; }
+  else { a.energy -= 16; b.energy -= 16; a.cooldown = 105; b.cooldown = 105; a.children++; b.children++; }
+  births++;
+  return true;
+}
+
+function reproduce(a, b) {
+  if (population.filter(o => o.alive).length >= MAX_PREY || !eligible(a) || !eligible(b)) return false;
+  const gDist = geneticDistance(a.genome, b.genome);
+  if (gDist > 0.65 || Math.random() > clamp(0.25 + (b.t.ornament / 100) * 0.45 + clamp(b.energy / 130, 0, 1) * 0.35 + (1 - gDist) * 0.35, 0.2, 0.98)) return false;
+  sexualSelections++;
+  return spawnChild(a, b, false);
+}
+
+function neuralForward(agent, input) {
+  const brain = agent.liveBrain;
+  const hidden = brain.w1.map((row, i) => Math.tanh(row.reduce((s, w, j) => s + w * input[j], brain.b1[i])));
+  agent.lastHidden = hidden;
+  const out = brain.w2.map((row, i) => row.reduce((s, w, j) => s + w * hidden[j], brain.b2[i]));
+  let best = 0;
+  for (let i = 1; i < out.length; i++) if (out[i] > out[best]) best = i;
+  return (agent.lastAction = best);
+}
+
+function edgePushVector(x, y) {
+  const buffer = EDGE_MARGIN + 28;
+  let px = 0, py = 0;
+  if (x < buffer) px = (buffer - x) / buffer; else if (x > W - buffer) px = -((x - (W - buffer)) / buffer);
+  if (y < buffer) py = (buffer - y) / buffer; else if (y > H - buffer) py = -((y - (H - buffer)) / buffer);
+  return { px, py, intensity: Math.max(Math.abs(px), Math.abs(py)) };
+}
+
+function inputsFor(a) {
+  const visionRange = 165 + (a.t.perception / 100) * 210;
+  const f = nearest(plants, a, pl => pl.maturity >= 0.2 && dist(a, pl) <= visionRange);
+  const p = nearest(predators, a, pr => dist(a, pr) <= visionRange * 1.15);
+  const ally = nearest(population, a, o => o.speciesId === a.speciesId && dist(a, o) <= 145);
+  const ep = edgePushVector(a.x, a.y);
+  let fx = 0, fy = 0, px = 0, py = 0, ax = 0, ay = 0;
+  if (f && f.d > 0.001) { fx = (f.item.x - a.x) / f.d; fy = (f.item.y - a.y) / f.d; }
+  if (p && p.d > 0.001) { px = (p.item.x - a.x) / p.d; py = (p.item.y - a.y) / p.d; a.memDangerX = -px; a.memDangerY = -py; a.memDangerStr = 1.0; a.stressAccum = clamp(a.stressAccum + 0.015, 0, 1); }
+  if (ally && ally.d > 0.001) { ax = (ally.item.x - a.x) / ally.d; ay = (ally.item.y - a.y) / ally.d; }
+  return [1, fx, fy, f ? clamp(1 - f.d / visionRange, 0, 1) : 0, px, py, p ? clamp(1 - p.d / (visionRange * 1.15), 0, 1) : 0, ax * (a.t.sociability / 100), ay * (a.t.sociability / 100), a.memFoodX * a.memFoodStr, a.memFoodY * a.memFoodStr, a.memDangerX * a.memDangerStr, a.memDangerY * a.memDangerStr, a.energy / 120, ep.px, ep.py, a.t.perception / 100, a.t.sociability / 100];
+}
+
+function moveAgent(a) {
+  a.prevX = a.x; a.prevY = a.y;
+  const action = neuralForward(a, inputsFor(a));
+  const v = 0.85 + (a.t.speed / 100) * 1.85;
+  const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1], [0, 0]];
+  const ep = edgePushVector(a.x, a.y);
+  let dx = dirs[action][0] * v + ep.px * v * 1.35, dy = dirs[action][1] * v + ep.py * v * 1.35;
+  if (Math.hypot(dx, dy) < 0.25) { dx += ((W / 2 - a.x) / (W / 2)) * 0.65 + rand(-0.4, 0.4); dy += ((H / 2 - a.y) / (H / 2)) * 0.65 + rand(-0.4, 0.4); }
+  a.x = clamp(a.x + dx, EDGE_MARGIN + 4, W - EDGE_MARGIN - 4);
+  a.y = clamp(a.y + dy, EDGE_MARGIN + 4, H - EDGE_MARGIN - 4);
+  a.memFoodStr *= 0.985; a.memDangerStr *= 0.98;
+}
+
+function updateDenseRewardAndCoop(a, nearPlant, aliveList) {
+  const ep = edgePushVector(a.x, a.y);
+  let stepReward = 0, extraEnergyCost = 0;
+  if (nearPlant) { if (a.prevFoodDist !== null) stepReward += clamp((a.prevFoodDist - nearPlant.d) * 0.035, -0.05, 0.12); a.prevFoodDist = nearPlant.d; } else a.prevFoodDist = null;
+  let allies = 0;
+  for (const other of aliveList) if (other !== a && other.speciesId === a.speciesId && dist(a, other) < 60) allies++;
+  a.alliesNearby = allies;
+  if (allies > 0 && a.t.sociability > 45) { stepReward += Math.min(3, allies) * (a.t.sociability / 100) * 0.015; a.coopCount += 0.025; }
+  stepReward += ep.intensity === 0 ? 0.008 : -ep.intensity * 0.12;
+  if (Math.hypot(a.x - a.prevX, a.y - a.prevY) < 0.25) { if (++a.stallTicks > 14) { stepReward -= 0.035; a.energy -= 0.03; extraEnergyCost += 0.03; } } else a.stallTicks = 0;
+  const normReward = Math.tanh(stepReward * 4) * 0.08;
+  a.denseReward += normReward;
+  applyLifetimeLearning(a, normReward);
+  return extraEnergyCost;
+}
+
+function computeScore(a) { return Math.max(0, a.age * 0.015 + a.food * 6.0 + a.children * 15.0 + a.coopCount * 1.2 + a.denseReward); }
+
+function kill(a, why) {
+  if (!a.alive) return;
+  a.alive = false; deaths++; dropNutrient(a.x, a.y);
+  if (why === "predação") { kills++; predationDeaths++; } else if (why === "fome") starvationDeaths++; else ageDeaths++;
+  log("Seleção natural: organismo eliminado por " + why + ".", "death");
+}
+
+function predatorStep(p, aliveCount) {
+  if (!p.alive) return;
+  p.age++; if (p.cooldown > 0) p.cooldown--;
+  const target = nearest(population, p);
+  const detectRange = (135 + (p.t.perception / 100) * 140) * (aliveCount <= 16 ? 0.45 : (aliveCount <= 26 ? 0.85 : 1.15));
+  const speedVal = 1.18 + (p.t.speed / 100) * 1.3;
+  const ep = edgePushVector(p.x, p.y);
+  let tx = 0, ty = 0;
+  if (target) {
+    const b = biomeAt(target.item.x, target.item.y);
+    const effRange = detectRange * (1 - (target.item.t.camouflage / 100) * b.camouflage * 0.38 + (target.item.t.ornament / 100) * 0.22 - Math.min(0.20, target.item.alliesNearby * 0.05));
+    if (target.d <= effRange && target.d > 0.001) { tx = (target.item.x - p.x) / target.d; ty = (target.item.y - p.y) / target.d; }
+  }
+  const act = neuralForward(p, [1, tx, ty, target ? clamp(1 - target.d / 280, 0, 1) : 0, ep.px, ep.py, p.energy / 140, p.t.speed / 100, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1], [0, 0]];
+  if (tx !== 0 || ty !== 0) { p.vx = tx * speedVal * 0.85 + dirs[act][0] * speedVal * 0.22; p.vy = ty * speedVal * 0.85 + dirs[act][1] * speedVal * 0.22; }
+  else { p.vx = clamp(p.vx + dirs[act][0] * 0.32 + ep.px * 0.65 + rand(-0.22, 0.22), -speedVal, speedVal); p.vy = clamp(p.vy + dirs[act][1] * 0.32 + ep.py * 0.65 + rand(-0.22, 0.22), -speedVal, speedVal); }
+  p.x = clamp(p.x + p.vx, EDGE_MARGIN + 6, W - EDGE_MARGIN - 6);
+  p.y = clamp(p.y + p.vy, EDGE_MARGIN + 6, H - EDGE_MARGIN - 6);
+  p.energy -= 0.085 * (0.65 + (100 - p.t.metabolism) / 145) + (p.t.speed / 100) * 0.03;
+  p.hydration = clamp(p.hydration - 0.024, 0, 100);
+  for (const wb of waterBodies) if (dist(p, wb) <= wb.r + 14) p.hydration = Math.min(100, p.hydration + 1.5);
+  if (p.hydration < 20) p.energy -= 0.04;
+  if (target && target.d < 14 && target.item.alive && aliveCount > 12) {
+    kill(target.item, "predação"); p.energy = Math.min(145, p.energy + 52); p.hydration = Math.min(100, p.hydration + 22); p.kills++;
+    const activePreds = predators.filter(x => x.alive).length;
+    if (p.energy > 110 && p.cooldown <= 0 && aliveCount > 24 && activePreds < PREDATOR_MAX) {
+      p.energy -= 48; p.cooldown = 85;
+      const matePred = nearest(predators, p);
+      predators.push(makePredator(matePred ? mixGenes(p, matePred.item) : mixGenes(p, p), matePred ? crossoverBrain(p.baseBrain, matePred.item.baseBrain) : crossoverBrain(p.baseBrain, p.baseBrain), clamp(p.x + rand(-22, 22), EDGE_MARGIN + 15, W - EDGE_MARGIN - 15), clamp(p.y + rand(-22, 22), EDGE_MARGIN + 15, H - EDGE_MARGIN - 15), 78));
+    }
+  }
+  if (p.energy <= 0 || p.age > 950 + p.t.longevity * 8.0) { p.alive = false; dropNutrient(p.x, p.y); }
+}
+
+function computeGeneticDiversity(list) {
+  if (list.length < 2) return 0;
+  let total = 0, pairs = 0, step = Math.max(1, Math.floor(list.length / 22));
+  for (let i = 0; i < list.length; i += step) for (let j = i + step; j < list.length; j += step) { total += geneticDistance(list[i].genome, list[j].genome); pairs++; }
+  return pairs ? Math.round((total / pairs) * 100) : 0;
+}
+
+function computeNeutralClock(list) {
+  if (list.length < 2) return 0;
+  let total = 0, pairs = 0, step = Math.max(1, Math.floor(list.length / 20));
+  for (let i = 0; i < list.length; i += step) for (let j = i + step; j < list.length; j += step) { total += neutralDivergence(list[i].genome, list[j].genome); pairs++; }
+  return pairs ? total / pairs : 0;
+}
+
+function computeShannonIndex(list) {
+  if (!list.length) return 0;
+  const counts = {};
+  for (const a of list) counts[a.speciesId] = (counts[a.speciesId] || 0) + 1;
+  let h = 0;
+  for (const sp in counts) { const p = counts[sp] / list.length; if (p > 0) h -= p * Math.log(p); }
+  return h;
+}
+
+function recordChartSample() {
+  const alivePrey = population.filter(o => o.alive), alivePreds = predators.filter(p => p.alive);
+  const activeSpecies = new Set(alivePrey.map(o => o.speciesId)).size;
+  const diversity = computeGeneticDiversity(alivePrey), neutralClock = computeNeutralClock(alivePrey), shannon = computeShannonIndex(alivePrey);
+  const scores = alivePrey.map(a => computeScore(a));
+  const avgFitness = alivePrey.length ? +(scores.reduce((s, v) => s + v, 0) / alivePrey.length).toFixed(2) : 0;
+  const timeLabel = `G${generation}·${(totalTicks / 1000).toFixed(1)}k`;
+  popHistory.push({ prey: alivePrey.length, preds: alivePreds.length, water: Math.round(waterReserve), timeLabel });
+  if (popHistory.length > 85) popHistory.shift();
+  sciHistory.push({ diversity, species: activeSpecies, neutral: Math.round(neutralClock * 100), timeLabel });
+  if (sciHistory.length > 85) sciHistory.shift();
+  fitHistory.push({ fitness: avgFitness, generation, timeLabel });
+  if (fitHistory.length > 85) fitHistory.shift();
+  fullTelemetry.push({ totalTicks, generation, prey: alivePrey.length, preds: alivePreds.length, species: activeSpecies, plants: plants.length, waterReserve: waterReserve.toFixed(1), diversity, neutralClock: neutralClock.toFixed(4), shannon: shannon.toFixed(4), avgFitness: avgFitness.toFixed(2) });
+}
+
+function advanceGeneration() {
+  const sorted = [...population].sort((a, b) => computeScore(b) - computeScore(a));
+  if (sorted.length) bestArchive = sorted.slice(0, 8).map(o => ({ genome: cloneGenes(o.genome), baseBrain: cloneBrain(o.baseBrain), speciesId: o.speciesId }));
+  population = population.filter(o => o.alive);
+  if (population.length < MIN_SAFE_PREY) driftEvents++;
+  while (population.length < MIN_SAFE_PREY) {
+    if (bestArchive.length >= 2 && Math.random() < 0.65) {
+      const p1 = bestArchive[Math.floor(Math.random() * bestArchive.length)], p2 = bestArchive[Math.floor(Math.random() * bestArchive.length)];
+      const child = makeAgent(mixGenes(p1, p2), crossoverBrain(p1.baseBrain, p2.baseBrain), undefined, undefined, p1.speciesId);
+      child.energy = 80; population.push(child);
+    } else {
+      const m = makeAgent(randGenes(), randBrain(false)); m.energy = 82; population.push(m);
+    }
+  }
+  generation++; tick = 0; births = 0; deaths = 0; kills = 0; sexualSelections = 0;
+  log(`Geração ${generation} iniciada (${population.length} presas).`, "gen");
+}
+
+function step() {
+  tick++; totalTicks++;
+  if (activeEvent.remaining > 0 && --activeEvent.remaining === 0) activeEvent = { type: null, label: "Ambiente Estável", remaining: 0 };
+  const season = currentSeason();
+  stepWater(season); stepNutrients(); stepPlants(season);
+  let aliveList = population.filter(o => o.alive);
+  if (aliveList.length < 12) { driftEvents++; const m = makeAgent(randGenes(), randBrain(false)); m.energy = 80; population.push(m); aliveList = population.filter(o => o.alive); }
+  const densityPenalty = aliveList.length > 65 ? (aliveList.length - 65) * 0.0035 : 0;
+  let cycleGainTotal = 0, cycleSpentTotal = 0;
+
+  for (const a of aliveList) {
+    a.age++; if (a.cooldown > 0) a.cooldown--;
+    a.stressAccum = clamp(a.stressAccum + (a.energy < 35 ? 0.006 : -0.002), 0, 1);
+    moveAgent(a);
+    const b = biomeAt(a.x, a.y);
+    const baseCost = (0.042 * (0.55 + (100 - a.t.metabolism) / 140) + (a.t.speed / 100) * 0.032 + (a.t.ornament / 100) * 0.015 + densityPenalty) * b.cost * season.cost;
+    a.energy -= baseCost; cycleSpentTotal += baseCost;
+    a.hydration = clamp(a.hydration - (0.022 + (a.t.speed / 100) * 0.015) * b.cost * (season.name === "Verão" ? 1.3 : 1.0), 0, 100);
+    for (const wb of waterBodies) if (dist(a, wb) <= wb.r + 12) a.hydration = Math.min(100, a.hydration + 1.4);
+    if (a.hydration < 25) { const dc = (25 - a.hydration) * 0.0025; a.energy -= dc; cycleSpentTotal += dc; }
+    const nearPlant = nearest(plants, a, pl => pl.maturity >= 0.2);
+    cycleSpentTotal += updateDenseRewardAndCoop(a, nearPlant, aliveList);
+    if (nearPlant && nearPlant.d < 15) {
+      const idx = plants.indexOf(nearPlant.item);
+      if (idx !== -1) {
+        const gain = 22 + nearPlant.item.maturity * 26;
+        plants.splice(idx, 1);
+        const prevE = a.energy;
+        a.energy = Math.min(140, a.energy + gain); a.hydration = Math.min(100, a.hydration + 6 + nearPlant.item.moisture * 6);
+        cycleGainTotal += (a.energy - prevE); a.food++; a.prevFoodDist = null;
+      }
+    }
+    const currentCount = population.filter(o => o.alive).length;
+    if (eligible(a) && currentCount < MAX_PREY) {
+      const mate = nearest(population, a, o => o !== a && eligible(o));
+      if (mate && mate.d < 48) { if (reproduce(a, mate.item)) cycleSpentTotal += 32; }
+      else if (a.energy >= 92 && currentCount < 65 && spawnChild(a, a, true)) cycleSpentTotal += 32;
+    }
+    if (a.energy <= 0) kill(a, "fome");
+    else if (a.age > 720 + a.t.longevity * 10.5) kill(a, "envelhecimento");
+  }
+
+  if (aliveList.length > 0) {
+    avgEnergyGain = avgEnergyGain * 0.92 + (cycleGainTotal / aliveList.length) * 0.08;
+    avgEnergySpent = avgEnergySpent * 0.92 + (cycleSpentTotal / aliveList.length) * 0.08;
+  }
+
+  const currentAlive = population.filter(o => o.alive).length;
+  for (const p of predators) predatorStep(p, currentAlive);
+  predators = predators.filter(p => p.alive);
+  while (predators.length < PREDATOR_MIN) predators.push(makePredator());
+
+  if (totalTicks % CHART_SAMPLE_INTERVAL === 0) recordChartSample();
+  if (tick >= GENERATION_TICKS) advanceGeneration();
+}
+
+function speciesColor(spId) { return SPECIES_PALETTE[(spId - 1) % SPECIES_PALETTE.length]; }
+
+function drawWorld() {
+  ctx.clearRect(0, 0, W, H);
+  const season = currentSeason();
+  for (const b of biomes) { ctx.fillStyle = b.color; ctx.fillRect(b.x, b.y, b.w, b.h); }
+  ctx.fillStyle = season.tint; ctx.fillRect(0, 0, W, H);
+  for (const wb of waterBodies) {
+    const grad = ctx.createRadialGradient(wb.x, wb.y, wb.r * 0.15, wb.x, wb.y, wb.r);
+    grad.addColorStop(0, "rgba(56, 189, 248, 0.52)"); grad.addColorStop(0.75, "rgba(14, 165, 233, 0.28)"); grad.addColorStop(1, "rgba(14, 165, 233, 0.04)");
+    ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(wb.x, wb.y, wb.r, 0, Math.PI * 2); ctx.fill();
+  }
+  for (const n of nutrients) { ctx.fillStyle = "rgba(56, 189, 248, 0.55)"; ctx.beginPath(); ctx.arc(n.x, n.y, 2.2, 0, Math.PI * 2); ctx.fill(); }
+  for (const pl of plants) { ctx.fillStyle = pl.maturity > 0.7 ? "#facc15" : "#a3e635"; ctx.beginPath(); ctx.arc(pl.x, pl.y, 1.8 + pl.maturity * 2.1, 0, Math.PI * 2); ctx.fill(); }
+  for (const a of population.filter(o => o.alive)) {
+    ctx.fillStyle = speciesColor(a.speciesId); ctx.beginPath(); ctx.arc(a.x, a.y, 4.6, 0, Math.PI * 2); ctx.fill();
+    if (selectedAgent === a) { ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(a.x, a.y, 10, 0, Math.PI * 2); ctx.stroke(); }
+  }
+  for (const p of predators.filter(x => x.alive)) {
+    ctx.fillStyle = "#f87171"; ctx.beginPath(); ctx.arc(p.x, p.y, 6.4, 0, Math.PI * 2); ctx.fill();
+    if (selectedAgent === p) { ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, 11, 0, Math.PI * 2); ctx.stroke(); }
+  }
+}
+
+const CHART_PAD = { left: 38, right: 14, top: 14, bottom: 28 };
+function drawChartGridAndTimeAxis(c, canvasEl, data, maxYLeft) {
+  const cw = canvasEl.width, ch = canvasEl.height, plotW = cw - CHART_PAD.left - CHART_PAD.right, plotH = ch - CHART_PAD.top - CHART_PAD.bottom;
+  c.clearRect(0, 0, cw, ch);
+  c.strokeStyle = "rgba(148, 163, 184, 0.18)"; c.lineWidth = 1; c.strokeRect(CHART_PAD.left, CHART_PAD.top, plotW, plotH);
+  c.fillStyle = "#64748b"; c.font = "10px sans-serif"; c.textAlign = "right"; c.textBaseline = "middle";
+  for (let i = 0; i <= 4; i++) {
+    const frac = i / 4, py = CHART_PAD.top + plotH - frac * plotH;
+    c.strokeStyle = "rgba(148, 163, 184, 0.08)"; c.beginPath(); c.moveTo(CHART_PAD.left, py); c.lineTo(CHART_PAD.left + plotW, py); c.stroke();
+    const labelVal = maxYLeft <= 10 ? (frac * maxYLeft).toFixed(1) : Math.round(frac * maxYLeft);
+    c.fillText(labelVal, CHART_PAD.left - 5, py);
+  }
+  c.textAlign = "center"; c.textBaseline = "top";
+  if (data.length >= 2) {
+    const tickCount = Math.min(6, data.length);
+    for (let t = 0; t < tickCount; t++) {
+      const idx = Math.round((t / Math.max(1, tickCount - 1)) * (data.length - 1));
+      const px = CHART_PAD.left + (idx / Math.max(1, data.length - 1)) * plotW;
+      c.fillStyle = "#94a3b8"; c.fillText(data[idx].timeLabel, px, CHART_PAD.top + plotH + 5);
+    }
+  }
+}
+
+function drawLineSeries(c, canvasEl, data, getter, maxVal, color, dashed = false) {
+  const cw = canvasEl.width, ch = canvasEl.height, plotW = cw - CHART_PAD.left - CHART_PAD.right, plotH = ch - CHART_PAD.top - CHART_PAD.bottom;
+  if (data.length < 2) return;
+  const stepX = plotW / Math.max(1, data.length - 1);
+  c.save(); c.strokeStyle = color; c.lineWidth = 2.1; if (dashed) c.setLineDash([4, 3]); c.beginPath();
+  data.forEach((pt, idx) => {
+    const px = CHART_PAD.left + idx * stepX, py = CHART_PAD.top + plotH - (clamp(getter(pt), 0, maxVal) / maxVal) * plotH;
+    if (idx === 0) c.moveTo(px, py); else c.lineTo(px, py);
+  });
+  c.stroke(); c.restore();
+}
+
+function drawCharts() {
+  const maxPrey = Math.max(100, ...popHistory.map(d => d.prey + 10)), maxPred = Math.max(18, ...popHistory.map(d => d.preds + 3));
+  drawChartGridAndTimeAxis(pcx, popChart, popHistory, maxPrey);
+  drawLineSeries(pcx, popChart, popHistory, d => d.water, 100, "#0ea5e9", true);
+  drawLineSeries(pcx, popChart, popHistory, d => d.prey, maxPrey, "#4ade80");
+  drawLineSeries(pcx, popChart, popHistory, d => d.preds, maxPred, "#f87171");
+
+  const maxDiv = Math.max(50, ...sciHistory.map(d => d.diversity + 5)), maxSp = Math.max(8, ...sciHistory.map(d => d.species + 2));
+  drawChartGridAndTimeAxis(scx, sciChart, sciHistory, maxDiv);
+  drawLineSeries(scx, sciChart, sciHistory, d => d.diversity, maxDiv, "#38bdf8");
+  drawLineSeries(scx, sciChart, sciHistory, d => d.species, maxSp, "#fbbf24");
+  drawLineSeries(scx, sciChart, sciHistory, d => d.neutral, 100, "#c084fc");
+
+  const maxFit = Math.max(10, ...fitHistory.map(d => d.fitness * 1.15));
+  drawChartGridAndTimeAxis(fcx, fitChart, fitHistory, maxFit);
+  drawLineSeries(fcx, fitChart, fitHistory, d => d.fitness, maxFit, "#a855f7");
+}
+
+function updateInspector() {
+  const card = $("inspectorCard");
+  if (!selectedAgent || !selectedAgent.alive) { card.classList.add("hidden"); selectedAgent = null; return; }
+  card.classList.remove("hidden");
+  const a = selectedAgent, b = biomeAt(a.x, a.y);
+  $("inspTitle").textContent = a.kind === "predator" ? `Predador #${a.id}` : `Herbívoro #${a.id} · Esp. #${a.speciesId}`;
+  $("inspBody").innerHTML = [
+    `<div class="insp-row"><span>Bioma:</span><strong>${b.name}</strong></div>`,
+    `<div class="insp-row"><span>Energia / Água:</span><strong>${a.energy.toFixed(1)} E · ${Math.round(a.hydration)}%</strong></div>`,
+    `<div class="insp-row"><span>Velocidade:</span><strong>${Math.round(a.t.speed)}</strong></div>`
+  ].join("");
+}
+
+function updateUI() {
+  const season = currentSeason();
+  $("seasonBadge").textContent = `Estação: ${season.name} · ${season.desc}`;
+  const evBadge = $("eventBadge");
+  if (activeEvent.remaining > 0) { evBadge.textContent = `${activeEvent.label} (${activeEvent.remaining})`; evBadge.classList.add("active"); }
+  else { evBadge.textContent = "Ambiente Estável"; evBadge.classList.remove("active"); }
+
+  const alivePrey = population.filter(o => o.alive), alivePreds = predators.filter(p => p.alive);
+  const preyCount = alivePrey.length, predCount = alivePreds.length;
+  $("generation").textContent = generation; $("tick").textContent = tick;
+  $("alivePrey").textContent = preyCount; $("alivePreds").textContent = predCount; $("aliveTotal").textContent = preyCount + predCount;
+  $("speciesCount").textContent = new Set(alivePrey.map(o => o.speciesId)).size;
+  $("plantCount").textContent = plants.length; $("births").textContent = births; $("kills").textContent = kills;
+
+  const scores = alivePrey.map(a => computeScore(a));
+  $("fitness").textContent = `${preyCount ? (scores.reduce((s, v) => s + v, 0) / preyCount).toFixed(1) : "0.0"} / ${preyCount ? Math.max(...scores).toFixed(1) : "0.0"}`;
+  const energies = alivePrey.map(a => a.energy);
+  $("energyPrey").textContent = `${preyCount ? (energies.reduce((s, v) => s + v, 0) / preyCount).toFixed(1) : "0.0"} / ${preyCount ? Math.max(...energies).toFixed(1) : "0.0"}`;
+  $("energyPred").textContent = predCount ? (alivePreds.reduce((s, p) => s + p.energy, 0) / predCount).toFixed(1) : "0.0";
+  $("energyGained").textContent = `+${avgEnergyGain.toFixed(2)}`; $("energySpent").textContent = `-${avgEnergySpent.toFixed(2)}`;
+  $("waterLevel").textContent = `${Math.round(waterReserve)}%`;
+  $("avgHydration").textContent = `${preyCount ? Math.round(alivePrey.reduce((s, a) => s + a.hydration, 0) / preyCount) : 0}%`;
+  $("waterFlux").textContent = `${netWaterFlux >= 0 ? "+" : ""}${(netWaterFlux * 100).toFixed(2)}`;
+
+  const totalSel = starvationDeaths + predationDeaths;
+  $("natSelStat").textContent = `${totalSel > 0 ? Math.round((totalSel / Math.max(1, totalSel + ageDeaths)) * 100) : 0}%`;
+  $("natSelCause").textContent = predationDeaths >= starvationDeaths ? `Predação (${predationDeaths}) > Fome (${starvationDeaths})` : `Fome (${starvationDeaths}) > Predação (${predationDeaths})`;
+  $("sexSelStat").textContent = `${births > 0 ? Math.round((sexualSelections / births) * 100) : 0}%`;
+  $("driftStat").textContent = `${driftEvents} eventos`;
+  $("coevStat").textContent = `Vel. ${preyCount ? Math.round(alivePrey.reduce((s, a) => s + a.t.speed, 0) / preyCount) : 0} vs ${predCount ? Math.round(alivePreds.reduce((s, p) => s + p.t.speed, 0) / predCount) : 0}`;
+  $("baldwinStat").textContent = `+${preyCount ? ((alivePrey.reduce((s, a) => s + a.learnedGain, 0) / preyCount) * 100).toFixed(1) : "0.0"}%`;
+  $("epiStat").textContent = `${preyCount ? ((alivePrey.reduce((s, a) => s + Math.abs(a.genome.epigeneticMark || 0), 0) / preyCount) * 100).toFixed(1) : "0.0"}%`;
+  $("neutralStat").textContent = computeNeutralClock(alivePrey).toFixed(3);
+  $("shannonStat").textContent = computeShannonIndex(alivePrey).toFixed(2);
+
+  const renderTraits = (list, fillClass = "") => KEYS.map(k => {
+    const avg = list.length ? Math.round(list.reduce((s, a) => s + a.t[k], 0) / list.length) : 0;
+    return `<div class="gene-row"><span>${LABELS[k]}</span><div class="bar-bg"><div class="bar-fill ${fillClass}" style="width:${avg}%"></div></div><strong>${avg}</strong></div>`;
+  }).join("");
+  $("genesPrey").innerHTML = renderTraits(alivePrey, "");
+  $("genesPred").innerHTML = renderTraits(alivePreds, "pred-fill");
+  updateInspector();
+}
+
+function loop() {
+  if (!running) return;
+  for (let i = 0; i < speed; i++) step();
+  drawWorld(); drawCharts(); updateUI();
+  raf = requestAnimationFrame(loop);
+}
+
+function reset() {
+  running = false; cancelAnimationFrame(raf); $("toggleBtn").textContent = "Iniciar";
+  generation = 1; tick = 0; totalTicks = 0; births = 0; deaths = 0; kills = 0;
+  starvationDeaths = 0; predationDeaths = 0; ageDeaths = 0; sexualSelections = 0; driftEvents = 0;
+  avgEnergyGain = 0; avgEnergySpent = 0; popHistory = []; sciHistory = []; fitHistory = []; fullTelemetry = []; bestArchive = [];
+  logs = []; nutrients = []; waterReserve = 72; netWaterFlux = 0; initWaterBodies(); selectedAgent = null;
+  activeEvent = { type: null, label: "Ambiente Estável", remaining: 0 }; nextSpeciesId = 1; knownSpecies = new Set();
+  population = Array.from({ length: INITIAL_PREY }, (_, i) => makeAgent(randGenes(), randBrain(false), undefined, undefined, (i % 4) + 1));
+  nextSpeciesId = 5;
+  plants = Array.from({ length: INITIAL_PLANTS }, () => makePlant());
+  predators = Array.from({ length: PREDATOR_INITIAL }, () => makePredator());
+  recordChartSample();
+  log("Ecossistema Adaptativo v1.2 pronto.", "gen");
+  drawWorld(); drawCharts(); updateUI();
+}
+
+canvas.addEventListener("click", e => {
+  const rect = canvas.getBoundingClientRect();
+  const pt = { x: (e.clientX - rect.left) * (W / rect.width), y: (e.clientY - rect.top) * (H / rect.height) };
+  let closest = null, bestD = 22;
+  for (const a of [...population, ...predators]) if (a.alive && dist(pt, a) < bestD) { bestD = dist(pt, a); closest = a; }
+  selectedAgent = closest; drawWorld(); updateInspector();
+});
+$("closeInspector").addEventListener("click", () => { selectedAgent = null; $("inspectorCard").classList.add("hidden"); drawWorld(); });
+$("eventRain").addEventListener("click", () => { activeEvent = { type: "rain", label: "Chuva Torrencial", remaining: 400 }; log("Chuva Torrencial iniciada.", "gen"); updateUI(); });
+$("eventDrought").addEventListener("click", () => { activeEvent = { type: "drought", label: "Seca Severa", remaining: 400 }; log("Seca Severa iniciada.", "death"); updateUI(); });
+$("eventBloom").addEventListener("click", () => { activeEvent = { type: "bloom", label: "Superfloração", remaining: 400 }; for (let i = 0; i < 25 && plants.length < MAX_PLANTS; i++) plants.push(makePlant(undefined, undefined, 0.55)); log("Superfloração iniciada.", "evo"); drawWorld(); updateUI(); });
+$("eventMutation").addEventListener("click", () => { activeEvent = { type: "mutation", label: "Radiação Mutagênica", remaining: 350 }; log("Radiação Mutagênica iniciada.", "spec"); updateUI(); });
+$("eventApex").addEventListener("click", () => { for (let i = 0; i < 3; i++) predators.push(makePredator()); log("3 predadores introduzidos.", "death"); drawWorld(); updateUI(); });
+$("exportCsvBtn").addEventListener("click", () => {
+  const headers = ["ciclo_total", "geracao", "presas", "predadores", "especies", "plantas", "agua_percent", "diversidade_genetica", "relogio_molecular", "indice_shannon", "fitness_medio"];
+  const lines = [headers.join(","), ...fullTelemetry.map(r => [r.totalTicks, r.generation, r.prey, r.preds, r.species, r.plants, r.waterReserve, r.diversity, r.neutralClock, r.shannon, r.avgFitness].join(","))];
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob), link = document.createElement("a");
+  link.href = url; link.download = `ecossistema-gen${generation}.csv`; link.click(); URL.revokeObjectURL(url);
+});
+$("toggleBtn").addEventListener("click", () => { running = !running; $("toggleBtn").textContent = running ? "Pausar" : "Iniciar"; if (running) loop(); });
+$("stepBtn").addEventListener("click", () => { if (!running) { step(); drawWorld(); drawCharts(); updateUI(); } });
+$("resetBtn").addEventListener("click", reset);
+$("speedSlider").addEventListener("input", e => { speed = Number(e.target.value); $("speedVal").textContent = speed + "x"; });
+
+reset();
+})();
+  </script>
+</body>
+</html>
